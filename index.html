@@ -346,7 +346,7 @@ $('askf').onsubmit=function(e){e.preventDefault();var q=$('askq').value.trim(),c
  if(!M||!M.ask_url){A.pause();speak(['Jedidiah cannot be reached from this page yet.','Listening works without him.'],was);return}
  A.pause();wait=true;$('prompt').classList.add('asking');launch('',performance.now());note('Looking for Jedidiah…');var t0=Date.now(),tick=null;
  /* ASK NEVER HANGS (founder 23 Nov 2026: "Yes, fix it"): no answer within 8 s = stop waiting, say so calmly, keep listening; a late answer is ignored */
- var gone=false,give=setTimeout(function(){gone=true;clearInterval(tick);wait=false;$('prompt').classList.remove('asking');speak(['Jedidiah can’t answer right now; keep listening.'],was)},8000);
+ var gone=false;window._askCancel=function(){if(gone)return;gone=true;clearTimeout(give);clearInterval(tick);wait=false;$('prompt').classList.remove('asking');note('');if(was)A.play().catch(function(){})};give=setTimeout(function(){gone=true;clearInterval(tick);wait=false;$('prompt').classList.remove('asking');speak(['Jedidiah can’t answer right now; keep listening.'],was)},8000);
  function fail(){if(gone)return;clearTimeout(give);gone=true;clearInterval(tick);wait=false;$('prompt').classList.remove('asking');speak(['Jedidiah is not reachable right now.','Nothing was made up in his place.'],was)}
  timed(M.ask_url.replace(/ask$/,'health'),{},7000).then(function(r){return r.json()}).then(function(){if(gone)throw 0;
   /* he is there: wait for his real answer (Codex reasons it in seconds to a minute), up to 2.5 min - the 8 s limit is only for an unreachable Jedidiah */
@@ -360,6 +360,12 @@ $('askf').onsubmit=function(e){e.preventDefault();var q=$('askq').value.trim(),c
   lastA='<p class="q">You asked: '+esc(q)+'</p>'+h;HIST.push({q:q,a:j.answer||''});$('askq').placeholder='Ask, or correct Jedidiah';$('ask').hidden=false;
   if(parts.length)speak(parts,was,j.voice||null);else speak(['Jedidiah is not reachable right now.','Nothing was made up in his place.'],was)})
  .catch(fail)};
+/* STOP JEDIDIAH (founder 30 Nov 2026: "as jed is talking and reasoning i should be able to stop it...like you guys i can hit the stop button"):
+   while he reasons or speaks, the send arrow is a stop square; one tap stops his reasoning wait and his voice, and the narration goes on. */
+function jedBusy(){return !!(wait||J)}
+function stopJed(){if(wait&&window._askCancel)window._askCancel();if(JV){try{JV.pause()}catch(_){}}if(J){J.p=J.p.slice(0,Math.max(0,J.i+1));J.until=0;JV=null}}
+$('asks').addEventListener('click',function(e){if(jedBusy()){e.preventDefault();e.stopImmediatePropagation();stopJed()}},true);
+setInterval(function(){var b=$('asks'),busy=jedBusy();if(b.dataset.busy!==String(busy)){b.dataset.busy=busy;b.innerHTML=busy?'&#9632;':'&#10148;';b.setAttribute('aria-label',busy?'Stop Jedidiah':'Ask');$('askf').hidden=busy?false:$('askf').hidden}},200);
 $('ask').onclick=function(){$('askp').querySelector('h3').textContent='Ask Jedidiah';$('askb').innerHTML=lastA;overlayOpen('askp')};
 $('askx').onclick=overlayClose;
 setInterval(function(){capTick(performance.now())},250);   /* the words keep time even when the picture is not being drawn, and while the narration waits for Jedidiah */
