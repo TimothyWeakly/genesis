@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Genesis · Logos Field</title>
-<meta name="description" content="Listen to Genesis 1–50 inside Logos Field.">
+<title>Genesis · Communion</title>
+<meta name="description" content="Listen to Genesis 1–50 inside Communion.">
 <meta name="theme-color" content="#030305">
 <style>
 :root{--gold:#e8c06a;--teal:#4fd1c5;--text:#efe6d2;--dim:#9a8f78;--bg:#030305}
@@ -223,7 +223,7 @@ function load(i,t,auto){if(i<0||i>=CH.length)return;idx=i;var c=CH[i];A.src=c.fi
  $('now').innerHTML='Genesis '+c.chapter+'<small>'+c.title+'</small>';$('mv').textContent=M.movements[c.next?c.next:c.movement];mark();
  A.onloadedmetadata=function(){if(t)A.currentTime=Math.min(t,A.duration-1);$('dur').textContent=fmt(A.duration)};
  loadText(i);if(auto)A.play().catch(function(){});save();
- if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Genesis '+c.chapter+' — '+c.title,album:'Genesis · Logos Field',artwork:[{src:'art/movement_'+String(c.movement).padStart(2,'0')+'.jpg',sizes:'900x1200',type:'image/jpeg'}]})}
+ if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Genesis '+c.chapter+' — '+c.title,album:'Genesis · Communion',artwork:[{src:'art/movement_'+String(c.movement).padStart(2,'0')+'.jpg',sizes:'900x1200',type:'image/jpeg'}]})}
 fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(m){M=m;CH=m.chapters;var last=0;
  CH.forEach(function(c,i){var mvk=c.next?0:c.movement;if(mvk&&mvk!==last){var h=document.createElement('div');h.className='mvh';h.textContent=m.movements[mvk];$('list').appendChild(h);last=mvk}
   var b=document.createElement('button');b.className='ch';b.dataset.i=i;b.innerHTML='<b>'+c.chapter+'</b><span>'+c.title+'</span>';
