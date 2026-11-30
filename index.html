@@ -54,7 +54,7 @@ input[type=range]{flex:1;accent-color:var(--gold);height:28px}
 #askf{display:flex;gap:8px;align-items:center;min-height:3.1em}#askf[hidden]{display:none}
 @media (orientation:landscape){#cap{top:calc((100vh - 118px)*5/6)}}
 body.answering #cap{top:calc((100vh - 118px)*.38);bottom:128px;transform:none;display:flex;align-items:center;justify-content:center;font-size:21px;line-height:1.55;overflow-y:auto;padding:0 6px}
-body.answering #twelve button:not(.keep)>.g,body.answering #twelve button:not(.keep)>small{opacity:.07!important;transition:opacity .8s}   /* founder 24 Nov 2026: the emerging words use the bottom row's space */
+body.answering #twelve button>.g,body.answering #twelve button>small{opacity:.07!important;transition:opacity .8s}   /* founder 24 Nov 2026: the emerging words use the bottom row's space */
 #askq{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:16px;min-width:0}
 #asks{background:var(--gold);color:#140c02;border:0;border-radius:18px;width:36px;height:36px;font-size:16px;cursor:pointer}
 #capsrc{text-align:center;font-size:11px;letter-spacing:.14em;color:var(--teal);margin:3px 0 6px;min-height:1.1em}
@@ -400,7 +400,7 @@ var AF={ctx:null,an:null,buf:null,e:new Array(12).fill(0)},GRID_BOTTOM=118;
  document.head.appendChild(st);
  var W=[['⏮','back',function(){$('prev').onclick()}],['▶','play',function(){audioFlow();$('start').style.display='none';if(idx<0){load(0,0,true);return}if(A.paused)A.play();else{A.pause();A.currentTime=0;emergeAll(false)}},'sp'],
   ['⏭','next',function(){$('next').onclick()}],['↺','15 s',function(){$('back').onclick()},'hide emerge'],['☰','chapters',function(){$('listBtn').onclick()}],   /* stop lives in the play button (founder 24 Nov 2026: "if i hit play it changes to stop"); chapters sit under it ("i want chapters under stop") */
-  ['↻','15 s',function(){$('fwd').onclick()},'hide emerge'],['♩','mic',micTap,'keep'],['◎','lens',lensTap,'keep'],['⤓','ingest',ingest],   /* "mic ... LENS ... and ingest next" */
+  ['↻','15 s',function(){$('fwd').onclick()},'hide emerge'],['♩','mic',micTap],['◎','lens',lensTap],['⤓','ingest',ingest],   /* "mic ... LENS ... and ingest next" */
   ['✕','cancel',cancelIngest,'hide'],['','',null],['⌂','home screen',homeScreen,'hide']];   /* the bottom row is the space the emerging words now pour into */   /* THE READER'S LENS (founder 24 Nov 2026: "a mic...witness lens and an ai that can reason in that"): the reader's own, kept only on their phone */   /* the empty blocks: cancel emerges while ingesting; home screen emerges when it is in */   /* founder 20 Nov 2026: words, ask, answer and witness removed; ingest added. The last row is only fog - the twelve channels still breathe */
  var grid=document.createElement('div');grid.id='twelve';
  W.forEach(function(w,k){var b=document.createElement('button');b.innerHTML='<span class="g">'+w[0]+'</span><small>'+w[1]+'</small>';if(w[3])b.className=w[3];
