@@ -354,6 +354,7 @@ $('askf').onsubmit=function(e){e.preventDefault();var q=$('askq').value.trim(),c
   tick=setInterval(function(){note('Jedidiah is reading Genesis… '+Math.round((Date.now()-t0)/1000)+' s')},1000);
   return lensB64(att).then(function(img){return timed(M.ask_url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({book:'Genesis',chapter:c?c.chapter:null,question:q,history:HIST.slice(-6),correction:CORR.test(q)})},240000)})})
  .then(function(r){return r.json()}).then(function(j){if(gone)return;clearTimeout(give);gone=true;clearInterval(tick);wait=false;$('prompt').classList.remove('asking');
+  if(j.act){if(j.act==='pause')was=false;if(j.act==='play')was=true;jedAct(j.act);if(j.act==='stop_talking'){HIST.push({q:q,a:j.answer||''});if(was)A.play().catch(function(){});return}}   /* Jedidiah acts in the app he is in (30 Nov 2026) */
   var h='<p>'+esc(j.answer||'')+'</p>',parts=(j.answer||'').match(/[^.!?]+[.!?]+["”']?|[^.!?]+$/g)||[];parts=parts.map(function(s){return s.trim()}).filter(Boolean);
   (j.claims||[]).forEach(function(k){h+='<p class="q">“'+esc(k.quote)+'” — Genesis '+esc(k.chapter)+'</p>';parts.push('“'+k.quote+'” — Genesis '+k.chapter)});
   (j.unknowns||[]).forEach(function(u){h+='<p class="q">'+esc(u)+'</p>';parts.push(u)});   /* founder 24 Nov 2026 "no nonsense": Genesis' own silences, said plainly (the voice says the same words) */
@@ -362,6 +363,7 @@ $('askf').onsubmit=function(e){e.preventDefault();var q=$('askq').value.trim(),c
  .catch(fail)};
 /* STOP JEDIDIAH (founder 30 Nov 2026: "as jed is talking and reasoning i should be able to stop it...like you guys i can hit the stop button"):
    while he reasons or speaks, the send arrow is a stop square; one tap stops his reasoning wait and his voice, and the narration goes on. */
+function jedAct(k){try{if(k==='lens_on'){if(!LIGHT.on)lightStart()}else if(k==='lens_off'){if(LIGHT.on)lightStop()}else if(k==='next')$('next').onclick();else if(k==='back')$('prev').onclick();else if(k==='chapters')$('listBtn').onclick();else if(k==='mic')micTap();else if(k==='play'){if(idx<0)load(0,0,true)}}catch(_){}}
 function jedBusy(){return !!(wait||J)}
 function stopJed(){if(wait&&window._askCancel)window._askCancel();if(JV){try{JV.pause()}catch(_){}}if(J){J.p=J.p.slice(0,Math.max(0,J.i+1));J.until=0;JV=null}}
 $('asks').addEventListener('click',function(e){if(jedBusy()){e.preventDefault();e.stopImmediatePropagation();stopJed()}},true);
