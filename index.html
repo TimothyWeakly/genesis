@@ -337,10 +337,10 @@ setTimeout(function(){jlFace();var b=$('jedkeep');if(!b)return;b.onclick=functio
   function(){JL.on=false;try{localStorage.removeItem('jed_local')}catch(e){}jlFace();speak(['Jedidiah could not come onto this phone.','Asking still works through the founder’s laptop.'],!A.paused)})}},0);
 $('askf').onsubmit=function(e){e.preventDefault();var q=$('askq').value.trim(),c=idx>=0?CH[idx]:null;if(!q)return;$('askq').value='';$('askq').blur();askMode(false);
  var rm=q.match(READQ);if(rm&&playChapter(+(rm[2]||rm[3]))){HIST.push({q:q,a:'(the narration of Genesis '+(rm[2]||rm[3])+' played)'});return}
- if(JL.on&&!JL.skip&&!LENS.att){var wasL=!A.paused;A.pause();wait=true;note('Jedidiah on your phone is reading Genesis…');
-  jlAsk(q,c).then(function(parts){wait=false;if(parts){HIST.push({q:q,a:parts[0]});speak(parts,wasL,null);return}
+ if(JL.on&&!JL.skip&&!LENS.att){var wasL=!A.paused,cut=false;A.pause();wait=true;note('Jedidiah on your phone is reading Genesis…');window._askCancel=function(){if(cut)return;cut=true;wait=false;note('');if(wasL)A.play().catch(function(){})};   /* the stop square works for Jedidiah on this phone too (30 Nov 2026) */
+  jlAsk(q,c).then(function(parts){if(cut)return;wait=false;if(parts){HIST.push({q:q,a:parts[0]});speak(parts,wasL,null);return}
    if(wasL)A.play().catch(function(){});JL.skip=true;$('askq').value=q;$('askf').onsubmit({preventDefault:function(){}})},
-   function(){wait=false;if(wasL)A.play().catch(function(){});JL.skip=true;$('askq').value=q;$('askf').onsubmit({preventDefault:function(){}})});return}
+   function(){if(cut)return;wait=false;if(wasL)A.play().catch(function(){});JL.skip=true;$('askq').value=q;$('askf').onsubmit({preventDefault:function(){}})});return}
  JL.skip=false;
  var was=!A.paused,att=LENS.att;LENS.att=null;$('askq').placeholder='Ask, or correct Jedidiah';   /* a lens picture goes only with the one question it was chosen for */
  if(!M||!M.ask_url){A.pause();speak(['Jedidiah cannot be reached from this page yet.','Listening works without him.'],was);return}
