@@ -125,11 +125,15 @@ var glow=0;
 /* THE FOUNDER'S PULSE (20 Nov 2026: "can my pulse pulse in everyone's sphere who listens"). When he shares it and his heart strap is on,
    the sphere's light beats with his heart - only the beat's timing, no numbers, nothing about the reader is sent. Otherwise it rests. */
 var FP={live:false,at:0,iv:0},SF=0;   /* SF: the sphere's flash when a reader drags light into it */
-function fpPoll(){if(!M||!M.ask_url)return;fetch(M.ask_url.replace(/ask$/,'health'),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var p=j.pulse||{};
- if(p.live&&p.interval_ms){FP.live=true;FP.iv=p.interval_ms;FP.at=performance.now()-p.since_ms}else FP.live=false}).catch(function(){FP.live=false})}
+/* HIS OWN PHONE (30 Nov 2026: "give the 6 pics life... at least for me"): opened once with #mine=KEY, the key is kept on this phone only;
+   the pictures breathe with his heart only where the door confirms the key. Other readers' pictures stay as they were. */
+var MYK='';try{var _h=location.hash.match(/mine=([\w-]+)/);if(_h){localStorage.setItem('aid_mine',_h[1]);history.replaceState(null,'',location.pathname+location.search)}MYK=localStorage.getItem('aid_mine')||''}catch(_){}
+var MINE=false,PHB=0;
+function fpPoll(){if(!M||!M.ask_url)return;fetch(M.ask_url.replace(/ask$/,'health')+(MYK?'?k='+encodeURIComponent(MYK):''),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var p=j.pulse||{};
+ MINE=!!j.mine;if(p.live&&p.interval_ms){FP.live=true;FP.iv=p.interval_ms;FP.at=performance.now()-p.since_ms}else FP.live=false}).catch(function(){FP.live=false})}
 setInterval(fpPoll,3000);setTimeout(fpPoll,800);
 function draw(t){
- var dw=t*.00007,cx=W*(.5+.24*Math.sin(dw)),cy=(H-GRID_BOTTOM*DPR)*(.125+.16*(1-Math.cos(dw*2))/2),R=   /* founder 24 Nov 2026: AID's own black Logos sphere moves, really slow (about 90 s a loop), and the words pour only from it */Math.min(W,H)*.13,hb=FP.live&&FP.iv>300?Math.exp(-((performance.now()-FP.at)%FP.iv)/FP.iv*6):0;g.fillStyle='#030305';g.fillRect(0,0,W,H);
+ var dw=t*.00007,cx=W*(.5+.24*Math.sin(dw)),cy=(H-GRID_BOTTOM*DPR)*(.125+.16*(1-Math.cos(dw*2))/2),R=   /* founder 24 Nov 2026: AID's own black Logos sphere moves, really slow (about 90 s a loop), and the words pour only from it */Math.min(W,H)*.13,hb=FP.live&&FP.iv>300?Math.exp(-((performance.now()-FP.at)%FP.iv)/FP.iv*6):0;PHB=MINE?hb:0;g.fillStyle='#030305';g.fillRect(0,0,W,H);
  for(var i=0;i<S.length;i++){var p=S[i];p.r-=.0006*p.s*(A.paused?.35:1);if(p.r<.02){p.r=1;p.a=Math.random()*6.283}
   var d=R*.9+p.r*Math.max(W,H)*.75,x=cx+Math.cos(p.a+t*.00002)*d,y=cy+Math.sin(p.a+t*.00002)*d*.62;
   g.globalAlpha=Math.min(1,p.r*1.6)*.8;g.fillStyle=p.h?'#e8c06a':'#cfd8ff';g.fillRect(x,y,DPR*p.s*1.4,DPR*p.s*1.4)}
@@ -203,8 +207,8 @@ function pour(t,cx,cy){
  fx.shadowBlur=0;fx.globalAlpha=1;fx.textAlign='start';if(done){fly=null;$('cap').style.opacity=1}}
 /* ---------- movement art: void -> emerge -> hold -> dissolve -> between -> next ---------- */
 function setPlate(el,n,amt){if(!n){el.style.opacity=0;return}var u='art/movement_'+String(n).padStart(2,'0')+'.jpg';if(el.dataset.n!=n){el.dataset.n=n;el.style.backgroundImage='url('+u+')'}
- el.style.opacity=(amt*.92).toFixed(3);el.style.filter='blur('+((1-amt)*22).toFixed(1)+'px) brightness('+(.25+.75*amt).toFixed(2)+')';
- el.style.transform='translate(-50%,-50%) scale('+(1.18-.1*amt).toFixed(3)+')'}
+ el.style.opacity=(amt*.92).toFixed(3);el.style.filter='blur('+((1-amt)*22).toFixed(1)+'px) brightness('+(.25+.75*amt+.22*PHB*amt).toFixed(2)+')';
+ el.style.transform='translate(-50%,-50%) scale('+(1.18-.1*amt+.018*PHB*amt).toFixed(3)+')'}
 function visual(){
  if(idx<0||!CH.length){setPlate($('pA'),0,0);setPlate($('pB'),0,0);return}
  var c=CH[idx],f=A.duration?A.currentTime/A.duration:0;
