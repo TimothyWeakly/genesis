@@ -37,6 +37,7 @@ body.open #listen{opacity:1;pointer-events:auto}
 #talk{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 50vw + 74px);bottom:calc(env(safe-area-inset-bottom) + 96px);overflow-y:auto;
  padding:4px 22px 20px;z-index:2;opacity:0;transition:opacity .5s .6s;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%)}
 body.open #talk{opacity:1}
+body:not(.open) #talk{pointer-events:none}   /* the hidden answer area never catches the tap meant for the sphere (11 Dec 2026: it covered the sphere and entering took 10+ s) */
 .you{color:var(--dim);font-size:14px;margin:18px 0 8px;font-style:italic}
 .ans{font-size:16.5px;line-height:1.55;margin-bottom:10px}
 .pass{border-left:2px solid var(--gold);padding:4px 0 4px 12px;margin:8px 0;font-size:15px;line-height:1.5;color:#f3e7cc}
@@ -96,7 +97,10 @@ function timed(url,opt,ms){var c=new AbortController(),k=setTimeout(function(){c
 (function(){var svg=$('rings');for(var k=0;k<4;k++){var c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',(52.5+k*2.7).toFixed(1));c.style.animationDuration=(9+k*2.6)+'s';c.style.animationDelay=(-k*1.7)+'s';svg.appendChild(c)}})();   /* drawn once; the breathing runs on the phone's graphics layer, so taps are never kept waiting (11 Dec 2026) */
 
 /* enter: the sphere rises, the prompt comes up from below */
-$('sphere').onclick=function(){if(!document.body.classList.contains('open')){document.body.classList.add('open');history.pushState({aid:'open'},'');setTimeout(function(){$('q').focus({preventScroll:true})},900)}else openSheet()};
+var ENTERED=0;function enter(){ENTERED=Date.now();document.body.classList.add('open');history.pushState({aid:'open'},'');setTimeout(function(){$('q').focus({preventScroll:true})},900)}
+/* a touch ANYWHERE on the Communion screen enters, the moment the finger lands (11 Dec 2026) */
+addEventListener('pointerdown',function(e){if(!document.body.classList.contains('open')){e.preventDefault();enter()}},{passive:false});
+$('sphere').onclick=function(){if(document.body.classList.contains('open')&&Date.now()-ENTERED>800)openSheet()};   /* the touch that entered never also opens the list */
 /* BACK STAYS IN THE APP (founder 11 Dec 2026: back took him out of the app to the camera): back closes the chapter list, then returns to the Communion sphere */
 addEventListener('popstate',function(){if($('sheet').classList.contains('open')){$('sheet').classList.remove('open');return}if(document.body.classList.contains('open')){document.body.classList.remove('open');$('q').blur()}});
 
