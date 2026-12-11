@@ -39,7 +39,7 @@ body.open #listen{opacity:1;pointer-events:auto}
 body.open #talk{opacity:1}
 body:not(.open) #talk{pointer-events:none}   /* the hidden answer area never catches the tap meant for the sphere (11 Dec 2026: it covered the sphere and entering took 10+ s) */
 .you{color:var(--dim);font-size:14px;margin:18px 0 8px;font-style:italic}
-.ans{font-size:16.5px;line-height:1.55;margin-bottom:10px}
+.ans{font-size:16.5px;line-height:1.55;margin-bottom:10px;white-space:pre-wrap}
 .pass{border-left:2px solid var(--gold);padding:4px 0 4px 12px;margin:8px 0;font-size:15px;line-height:1.5;color:#f3e7cc}
 .pass small{display:block;color:var(--gold);font-size:12px;letter-spacing:.1em;margin-top:3px}
 .unk{color:#c8b8f0;font-size:14.5px;margin:8px 0;line-height:1.5}
@@ -144,14 +144,18 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
  .then(function(r){return r.json()}).then(function(j){clearInterval(tick);w.remove();busy=false;
   if(j.heard!==undefined)add('<p class="you">'+esc(j.heard||'(no words heard)')+'</p>');
   if(j.act){add('<p class="ans">'+esc(j.answer||'')+'</p>');if(j.act==='play'&&!was)$('play').click();return}
-  var asked=j.heard||q;HIST.push({q:asked,a:j.answer||''});
+  var asked=j.heard||q,answerText=(j.answer||'').replace(/\n*— This (question|correction).*$/,'');
+  var carried=answerText;(j.claims||[]).forEach(function(c){if(c.quote)carried+='\n“'+c.quote+'” (Genesis '+c.chapter+')'});
+  if(Array.isArray(j.witness))j.witness.forEach(function(w){if(w&&w.quote)carried+='\n“'+w.quote+'” ('+(w.ref||'Scripture')+')'});
+  HIST.push({q:asked,a:carried});
   if(j.read){add('<p class="ans">'+esc(j.answer||'')+'</p>');var i=-1;CH.forEach(function(c,n){if(c.chapter===j.read)i=n});if(i>=0)load(i,true);return}
   /* WORDS ONLY, THEN COPY AND HEAR (founder 11 Dec 2026: "the copy button and audio appear after the full text is done"): the answer's words
      come in, then its passages, unknowns and how it was read; only when all of it is shown do the copy and hear buttons appear. No voice plays by itself. */
-  var d=add('<p class="ans"></p>'),p=d.firstChild,words=(j.answer||'').split(/(\s+)/),k=0,plain=(j.answer||'');
-  (j.claims||[]).forEach(function(c){plain+='\n\n“'+c.quote+'” — Genesis '+c.chapter});(j.unknowns||[]).forEach(function(u){plain+='\n\n'+u});
+  var d=add('<p class="ans"></p>'),p=d.firstChild,words=answerText.split(/(\s+)/),k=0,plain=answerText;
+  (j.claims||[]).forEach(function(c){plain+='\n\n“'+c.quote+'” — '+(c.label||('Genesis '+c.chapter))});(j.unknowns||[]).forEach(function(u){plain+='\n\n'+u});
   (function more(){if(k<words.length){p.textContent+=words.slice(k,k+=6).join('');$('talk').scrollTop=1e9;return setTimeout(more,30)}
-   var h='';(j.claims||[]).forEach(function(c){h+='<p class="pass">“'+esc(c.quote)+'”<small>GENESIS '+esc(c.chapter)+'</small></p>'});
+   var h='';(j.claims||[]).forEach(function(c){h+='<p class="pass">“'+esc(c.quote)+'”<small>'+esc((c.label||('Genesis '+c.chapter)).toUpperCase())+'</small></p>'});
+   if(Array.isArray(j.witness))j.witness.forEach(function(w){if(!w||!w.quote)return;h+='<p class="pass">“'+esc(w.quote)+'”<small>'+esc([w.ref,w.translation].filter(Boolean).join(' · '))+'</small></p>';plain+='\n\n“'+w.quote+'” — '+(w.ref||'')});
    (j.unknowns||[]).forEach(function(u){h+='<p class="unk">'+esc(u)+'</p>'});
    if(j.mode==='fast')h+='<div class="how">Quick answer · read from Genesis '+esc((j.chapters||[]).join(', '))+' only <button data-deeper="1">Go deeper</button></div>';
    else if(!j.act&&(j.chapters||[]).length)h+='<div class="how">Full reading · Genesis '+esc(j.chapters.join(', '))+'</div>';
