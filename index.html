@@ -17,12 +17,12 @@ html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Georgia,
  transition:top .7s cubic-bezier(.6,0,.2,1),width .7s cubic-bezier(.6,0,.2,1)}
 body.open #sphere{top:calc(env(safe-area-inset-top) + 25vw + 18px);width:min(40vw,200px)}
 #glow{position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(circle closest-side,rgba(240,155,70,.78) 0,rgba(240,155,70,.72) 60%,rgba(232,140,58,.5) 68%,rgba(200,105,42,.2) 78%,rgba(140,60,25,.06) 90%,rgba(90,40,20,0) 100%)}
-@keyframes inner{from{background-position:0 0,0 0,0 0,0 0,0 0;filter:hue-rotate(0deg)}to{filter:hue-rotate(-14deg)}}
-#rings{position:absolute;inset:-16%;width:132%;height:132%;overflow:visible}
-#rings path{fill:none;stroke:#ffd9a0;stroke-width:1.1;opacity:.95;filter:drop-shadow(0 0 3px rgba(246,208,138,.8))}
+#rings{position:absolute;inset:-16%;width:132%;height:132%;overflow:visible;will-change:transform}
+#rings{filter:drop-shadow(0 0 3px rgba(246,208,138,.8))}
+#rings circle{fill:none;stroke:#ffd9a0;stroke-width:1.1;opacity:.95;transform-box:fill-box;transform-origin:center;animation:breathe 10s ease-in-out infinite alternate}
+@keyframes breathe{from{transform:scale(.992)}to{transform:scale(1.008)}}
 #core{position:absolute;inset:0;border-radius:50%;overflow:hidden;
  background:radial-gradient(circle at 40% 36%,rgba(120,70,200,.55) 0,rgba(90,40,160,.22) 22%,transparent 42%),radial-gradient(circle at 64% 62%,rgba(60,200,140,.32) 0,rgba(40,140,100,.12) 20%,transparent 38%),radial-gradient(circle at 58% 30%,rgba(232,192,106,.30) 0,rgba(200,150,70,.1) 14%,transparent 28%),radial-gradient(circle at 36% 66%,rgba(255,255,255,.16) 0,rgba(255,255,255,.04) 9%,transparent 18%),radial-gradient(circle,#050308 0,#020104 70%,#000 100%);
- animation:inner 18s ease-in-out infinite alternate;
  box-shadow:0 0 0 2px rgba(255,255,255,.92),0 0 0 3px rgba(127,224,214,.55),0 0 18px 4px rgba(255,220,170,.55),inset 0 0 40px #000}
 #word{position:fixed;left:0;right:0;top:calc(44% + min(31vw,170px) + 13vw);text-align:center;z-index:2;letter-spacing:.55em;padding-left:.55em;
  font-size:clamp(20px,6.4vw,34px);color:#fff7ea;text-shadow:0 0 10px rgba(255,214,160,.75);transition:opacity .4s}
@@ -93,13 +93,12 @@ function timed(url,opt,ms){var c=new AbortController(),k=setTimeout(function(){c
  x.arc(Math.random()*c.width,Math.random()*c.height,Math.random()*1.1*devicePixelRatio,0,7);x.fill()}}draw();addEventListener('resize',draw)})();
 
 /* the golden rings: four smooth circles, slowly breathing (founder 11 Dec 2026: "i like the smooth circle one") */
-(function(){var svg=$('rings'),P=[],N=4;for(var k=0;k<N;k++){var p=document.createElementNS('http://www.w3.org/2000/svg','path');svg.appendChild(p);P.push(p)}
- function ring(r,a,f,ph){var d='';for(var i=0;i<=96;i++){var t=i/96*Math.PI*2,rr=r+a*Math.sin(f*t+ph)+a*.6*Math.sin((f+2)*t-ph*.7);
-  d+=(i?'L':'M')+(rr*Math.cos(t)).toFixed(2)+' '+(rr*Math.sin(t)).toFixed(2)}return d+'Z'}
- (function step(ms){var s=ms/1000||0;for(var k=0;k<N;k++)P[k].setAttribute('d',ring(52.5+k*2.7+.5*Math.sin(s*(.5+k*.13)+k),0,5,0));requestAnimationFrame(step)})()})();
+(function(){var svg=$('rings');for(var k=0;k<4;k++){var c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',(52.5+k*2.7).toFixed(1));c.style.animationDuration=(9+k*2.6)+'s';c.style.animationDelay=(-k*1.7)+'s';svg.appendChild(c)}})();   /* drawn once; the breathing runs on the phone's graphics layer, so taps are never kept waiting (11 Dec 2026) */
 
 /* enter: the sphere rises, the prompt comes up from below */
-$('sphere').onclick=function(){if(!document.body.classList.contains('open')){document.body.classList.add('open');setTimeout(function(){$('q').focus({preventScroll:true})},900)}else openSheet()};
+$('sphere').onclick=function(){if(!document.body.classList.contains('open')){document.body.classList.add('open');history.pushState({aid:'open'},'');setTimeout(function(){$('q').focus({preventScroll:true})},900)}else openSheet()};
+/* BACK STAYS IN THE APP (founder 11 Dec 2026: back took him out of the app to the camera): back closes the chapter list, then returns to the Communion sphere */
+addEventListener('popstate',function(){if($('sheet').classList.contains('open')){$('sheet').classList.remove('open');return}if(document.body.classList.contains('open')){document.body.classList.remove('open');$('q').blur()}});
 
 fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){M=j;CH=j.chapters||[];show(0)}).catch(function(){});
 function show(i){idx=Math.max(0,Math.min(CH.length-1,i));var c=CH[idx];if(c)$('chname').textContent='Genesis '+c.chapter+' · '+c.title}
@@ -108,8 +107,8 @@ $('prev').onclick=function(){load(idx-1,!A.paused)};$('next').onclick=function()
 $('play').onclick=function(){if(!A.src)load(idx,true);else if(A.paused){A.play().catch(function(){});this.textContent='❚❚'}else{A.pause();this.textContent='▶'}};
 A.onended=function(){if(idx<CH.length-1)load(idx+1,true);else $('play').textContent='▶'};
 $('chname').onclick=openSheet;
-function openSheet(){var h='';CH.forEach(function(c,i){h+='<div data-i="'+i+'"><span>'+c.chapter+'</span>'+esc(c.title)+'</div>'});$('sheet').innerHTML=h;$('sheet').classList.add('open')}
-$('sheet').onclick=function(e){var d=e.target.closest('[data-i]');this.classList.remove('open');if(d)load(+d.dataset.i,true)};
+function openSheet(){var h='';CH.forEach(function(c,i){h+='<div data-i="'+i+'"><span>'+c.chapter+'</span>'+esc(c.title)+'</div>'});$('sheet').innerHTML=h;$('sheet').classList.add('open');history.pushState({aid:'sheet'},'')}
+$('sheet').onclick=function(e){var d=e.target.closest('[data-i]');if(history.state&&history.state.aid==='sheet')history.back();else this.classList.remove('open');if(d)load(+d.dataset.i,true)};
 
 /* asking: the reply says which way Jedidiah answered - a quick answer from one chapter (exact passages), or the full reading */
 function add(h){var d=document.createElement('div');d.innerHTML=h;$('talk').appendChild(d);$('talk').scrollTop=1e9;return d}
