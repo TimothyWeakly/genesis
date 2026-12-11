@@ -1,7 +1,7 @@
 /* AID Genesis - kept on the phone (founder 20 Nov 2026: "a download version ... just the audio, no Jed ... keep the fancy sphere with words
    coming down, the fancy play buttons, the 12 channels"). Once a reader keeps Genesis, the page, the narration, the words and the art open
    without internet. The page itself is fetched fresh whenever there is a connection, so fixes still arrive at once. */
-const CACHE = "aid-genesis-v1";
+const CACHE = "aid-genesis-v1";   /* pages always asked fresh from the server (11 Dec 2026: a reader kept seeing the old page for minutes after a change) */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
@@ -14,7 +14,7 @@ self.addEventListener("fetch", e => {
   const page = u.pathname.endsWith("/") || u.pathname.endsWith(".html") || u.pathname.endsWith(".json");
   const v = u.searchParams.get("v");
   if (page) {   // the page: newest when online, kept copy when not
-    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(u.pathname, c)); return r; })
+    e.respondWith(fetch(e.request, {cache: "no-cache"}).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(u.pathname, c)); return r; })
       .catch(() => caches.match(u.pathname).then(r => r || caches.match("./"))));
     return;
   }
