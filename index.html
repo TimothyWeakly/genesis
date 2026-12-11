@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Genesis · Communion</title>
 <link rel="manifest" href="manifest.json">
 <!-- Movement 64, 11 Dec 2026 - published on the founder's word ("if im still seeing this that means you failed"). The founder's words: "when they scan they should get the Communion image first ... they
@@ -46,6 +46,15 @@ body:not(.open) #talk{pointer-events:none}   /* the hidden answer area never cat
 .how{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 4px;color:var(--dim);font-size:12px;letter-spacing:.06em}
 .how button{background:none;border:1px solid rgba(232,192,106,.55);color:var(--gold);border-radius:14px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
 .wait{color:var(--dim);font-size:14px;margin:10px 0}
+.welcome{color:#f3e7cc;font-style:italic}
+.jed{position:absolute;width:15%;aspect-ratio:3/4;left:50%;top:50%;margin:-10% 0 0 -7.5%;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;will-change:transform,opacity}
+/* THE TWO JEDS FLOAT INSIDE (founder 11 Dec 2026: "the two jeds we have on my phone ... float inside the sphere"): the first Jedidiah's gold flame and
+   the second's light (its colour here is a CLAUDE PROPOSAL until the app's own colour is read), drifting slowly; graphics-layer only, never slowing a tap */
+.j1{background:radial-gradient(ellipse at 50% 70%,#fff6dc 0,#ffd27a 22%,rgba(232,160,60,.55) 48%,rgba(200,110,30,0) 72%);filter:blur(.6px);animation:drift1 23s ease-in-out infinite alternate,flick 2.6s ease-in-out infinite alternate}
+.j2{background:radial-gradient(ellipse at 50% 70%,#ffffff 0,#dfe8f2 22%,rgba(150,190,220,.5) 48%,rgba(120,160,200,0) 72%);filter:blur(.6px);animation:drift2 29s ease-in-out infinite alternate,flick 3.1s ease-in-out infinite alternate-reverse}
+@keyframes drift1{0%{transform:translate(-120%,-40%)}25%{transform:translate(-60%,60%)}50%{transform:translate(-150%,90%)}75%{transform:translate(-40%,-90%)}100%{transform:translate(-110%,20%)}}
+@keyframes drift2{0%{transform:translate(120%,50%)}25%{transform:translate(50%,-70%)}50%{transform:translate(140%,-20%)}75%{transform:translate(70%,100%)}100%{transform:translate(110%,-50%)}}
+@keyframes flick{from{opacity:.75}to{opacity:1}}
 .tools{display:flex;gap:4px;margin:6px 0 2px -8px}
 .tools button{background:none;border:0;color:var(--dim);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
 .tools button:active,.tools button.on{color:var(--gold);background:rgba(232,192,106,.12)}
@@ -69,7 +78,7 @@ body.open #prompt{opacity:1;transform:none;pointer-events:auto}
 <div id="sphere" aria-label="Communion - tap to enter">
  <div id="glow"></div>
  <svg id="rings" viewBox="-66 -66 132 132" aria-hidden="true"></svg>
- <div id="core"></div>
+ <div id="core"><i class="jed j1"></i><i class="jed j2"></i></div>
 </div>
 <div id="word">COMMUNION</div>
 <div id="tap">TAP TO ENTER</div>
@@ -97,7 +106,7 @@ function timed(url,opt,ms){var c=new AbortController(),k=setTimeout(function(){c
 (function(){var svg=$('rings');for(var k=0;k<4;k++){var c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',(52.5+k*2.7).toFixed(1));c.style.animationDuration=(9+k*2.6)+'s';c.style.animationDelay=(-k*1.7)+'s';svg.appendChild(c)}})();   /* drawn once; the breathing runs on the phone's graphics layer, so taps are never kept waiting (11 Dec 2026) */
 
 /* enter: the sphere rises, the prompt comes up from below */
-var ENTERED=0;function enter(){ENTERED=Date.now();document.body.classList.add('open');history.pushState({aid:'open'},'');setTimeout(function(){$('q').focus({preventScroll:true})},900)}
+var ENTERED=0;function enter(){ENTERED=Date.now();document.body.classList.add('open');history.pushState({aid:'open'},'');if(!$('talk').children.length)welcome()}   /* no keyboard first thing (11 Dec 2026): the prompt waits until they touch it */
 /* a touch ANYWHERE on the Communion screen enters, the moment the finger lands (11 Dec 2026) */
 addEventListener('pointerdown',function(e){if(!document.body.classList.contains('open')){e.preventDefault();enter()}},{passive:false});
 $('sphere').onclick=function(){if(document.body.classList.contains('open')&&Date.now()-ENTERED>800)openSheet()};   /* the touch that entered never also opens the list */
@@ -144,6 +153,18 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
    d.querySelector('[data-copy]').onclick=function(){var t=this;(navigator.clipboard?navigator.clipboard.writeText(plain):Promise.reject()).then(function(){t.classList.add('done');setTimeout(function(){t.classList.remove('done')},1400)}).catch(function(){})};
    var hb=d.querySelector('[data-hear]');if(hb)hb.onclick=function(){hear(j,this)}})()})
  .catch(function(){clearInterval(tick);w.remove();busy=false;add('<p class="unk">Jedidiah is not reachable right now. Nothing was made up in his place.</p>');if(was)A.play().catch(function(){})})}
+/* THE WELCOME (founder 11 Dec 2026: "a free token of intro from aid ... dynamically relational ... it should be communion not some weird hurry up and type"):
+   Jedidiah writes it for this moment - time of day here, first visit or returning, the chapter before them. Free, never counted. Only "seen before" is kept, on this phone. */
+function welcome(){var back=false;try{back=!!localStorage.getItem('aid_seen');localStorage.setItem('aid_seen','1')}catch(e){}
+ var d=add('<p class="ans welcome"></p>'),p=d.firstChild,shown=false;
+ function show(w,vid){if(shown)return;shown=true;var words=w.split(/(\s+)/),k=0;
+  (function more(){if(k<words.length){p.textContent+=words.slice(k,k+=4).join('');return setTimeout(more,45)}
+   if(!vid)return;d.insertAdjacentHTML('beforeend','<div class="tools"><button data-hear="1" aria-label="Hear it"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>');
+   var j={voice_id:vid};d.querySelector('[data-hear]').onclick=function(){hear(j,this)}})()}
+ var rest='Hi 👋 Welcome. There is no hurry here. Genesis is read aloud whenever you want to listen, and when a question rises in you, Jedidiah will read it with you and show you the very words.';
+ if(!M||!M.ask_url){setTimeout(function(){if(!M||!M.ask_url)show(rest)},1500);if(!M)return}
+ timed(M.ask_url.replace(/ask$/,'intro'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hour:new Date().getHours(),returning:back,chapter:CH[idx]?CH[idx].chapter:null})},15000)
+ .then(function(r){return r.json()}).then(function(x){show(x.welcome||rest,x.voice_id)}).catch(function(){show(rest)})}
 /* hear it: only when the reader taps - the same Kristin voice speaks exactly the words on screen; the narration rests while it speaks */
 function hear(j,btn){if(JV&&JV._b===btn){JV.pause();JV=null;btn.classList.remove('on');return}if(JV){JV.pause();if(JV._b)JV._b.classList.remove('on');JV=null}
  var was=!A.paused;function play(v){if(!v||!v.data){btn.classList.remove('on');return}if(was)A.pause();j.voice=v;JV=new Audio('data:'+v.mime+';base64,'+v.data);JV._b=btn;
