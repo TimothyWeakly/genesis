@@ -122,7 +122,7 @@ $('sphere').onclick=function(){if(document.body.classList.contains('open')&&Date
 /* BACK STAYS IN THE APP (founder 11 Dec 2026: back took him out of the app to the camera): back closes the chapter list, then returns to the Communion sphere */
 addEventListener('popstate',function(){if($('sheet').classList.contains('open')){$('sheet').classList.remove('open');return}if(document.body.classList.contains('open')){document.body.classList.remove('open');$('q').blur()}});
 
-fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){M=j;CH=j.chapters||[];show(0)}).catch(function(){});
+fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){M=j;CH=j.chapters||[];show(0);resumeTalk()}).catch(function(){});
 function show(i){idx=Math.max(0,Math.min(CH.length-1,i));var c=CH[idx];if(c)$('chname').textContent='Genesis '+c.chapter+' · '+c.title}
 function load(i,play){show(i);A.src=CH[idx].file;if(play)A.play().catch(function(){});$('play').textContent=play?'❚❚':'▶'}
 $('prev').onclick=function(){load(idx-1,!A.paused)};$('next').onclick=function(){load(idx+1,!A.paused)};
@@ -134,16 +134,25 @@ $('sheet').onclick=function(e){var d=e.target.closest('[data-i]');if(history.sta
 
 /* asking: the reply says which way Jedidiah answered - a quick answer from one chapter (exact passages), or the full reading */
 function add(h){var d=document.createElement('div');d.innerHTML=h;$('talk').appendChild(d);$('talk').scrollTop=1e9;return d}
+var READER=(function(){try{var r=localStorage.getItem('aid_reader');if(!r){r=(window.crypto&&crypto.randomUUID?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)));localStorage.setItem('aid_reader',r)}return r}catch(e){return ''}})();
+function movementLoad(){try{var m=JSON.parse(localStorage.getItem('aid_movement')||'null');if(m&&m.expires_at&&m.expires_at*1000<Date.now()){localStorage.removeItem('aid_movement');return null}return m}catch(e){return null}}
+function movementSave(row){try{if(row&&row.payload){var p={};for(var k in row.payload)if(k!=='voice')p[k]=row.payload[k];row.payload=p}if(row&&!row.expires_at)row.expires_at=Math.floor(Date.now()/1000)+36*3600;localStorage.setItem('aid_movement',JSON.stringify(row))}catch(e){}}
 function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">Jedidiah cannot be reached from this page. Listening works without him.</p>');return}
  busy=true;var was=false;
- var you=extra&&extra.audio?null:add('<p class="you">'+esc(q)+'</p>'),w=add('<p class="wait">Your question has reached Jedidiah.</p>'),t0=Date.now(),lastNote='Your question has reached Jedidiah.',
-  say={'received':'Your question has reached Jedidiah.','reading':'Finding the place in Genesis.','choosing':'Jedidiah is choosing where to read.','loading':'The reading model is loading.','with_jedidiah':'Jedidiah is writing.','ahead':'Another reading is ahead of this one.'},
+ var you=(extra&&(extra.audio||extra.quiet))?null:add('<p class="you">'+esc(q)+'</p>'),w=add('<p class="wait">Your question has reached Jedidiah.</p>'),t0=Date.now(),lastNote='Your question has reached Jedidiah.',
+  say={'received':'Your question has reached Jedidiah.','reading':'Finding the place in Genesis.','choosing':'Jedidiah is choosing where to read.','loading':'The reading model is loading.','with_jedidiah':'Jedidiah is writing.','ahead':'Another reading is ahead of this one.','learning':'Jedidiah is learning. Your question is kept, and the connection did not fail.'},
   tick=setInterval(function(){var s=Math.round((Date.now()-t0)/1000);w.firstChild.textContent=lastNote+' '+s+' s';
-   fetch(M.ask_url+'?beat',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json()}).then(function(b){if(say[b.phase])lastNote=say[b.phase];w.firstChild.textContent=lastNote+' '+s+' s'}).catch(function(){})},2000);
- var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6),correction:CORR.test(q),voice:false};
- if(extra)for(var k in extra)body[k]=extra[k];
+   fetch(M.ask_url+'?beat',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json()}).then(function(b){if(b.note)lastNote=b.note;else if(say[b.phase])lastNote=say[b.phase];w.firstChild.textContent=lastNote+' '+s+' s'}).catch(function(){})},2000);
+ var keptMove=movementLoad(),resume=!!(extra&&extra.resume),fresh=!!(extra&&extra.fresh)||!resume;
+ var request_id=(extra&&extra.request_id)||(!fresh&&keptMove&&keptMove.kept&&keptMove.question===q&&keptMove.request_id)||'';
+ var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6),correction:CORR.test(q),voice:false,reader:READER};
+ if(!fresh&&request_id)body.request_id=request_id;
+ if(fresh)body.fresh=true;
+ if(extra)for(var k in extra)if(k!=='resume'&&k!=='fresh'&&k!=='request_id'&&k!=='quiet'&&k!=='retried')body[k]=extra[k];
+ movementSave({request_id:request_id,reader:READER,question:q,history:HIST.slice(-6),kept:true,note:lastNote,expires_at:keptMove&&keptMove.expires_at});
  timed(M.ask_url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},240000)
  .then(function(r){return r.json()}).then(function(j){clearInterval(tick);w.remove();busy=false;
+  if(j.kept){movementSave({request_id:j.request_id||request_id,reader:READER,question:q,history:HIST.slice(-6),kept:true,note:j.answer||lastNote,expires_at:j.expires_at});var held=add('<p class="unk">'+esc(j.answer||lastNote)+'</p><p class="how"><button data-fresh="1">Ask this as a new question</button></p>');held.querySelector('[data-fresh]').onclick=function(){this.disabled=true;ask(q,{fresh:true})};return}
   if(j.heard!==undefined)add('<p class="you">'+esc(j.heard||'(no words heard)')+'</p>');
   if(j.act){add('<p class="ans">'+esc(j.answer||'')+'</p>');if(j.act==='play'&&!was)$('play').click();return}
   var asked=j.heard||q,answerText=(j.answer||'').replace(/\n*— This (question|correction).*$/,'');
@@ -151,6 +160,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
   var carried=answerText;(j.claims||[]).forEach(function(c){if(c.quote)carried+='\n“'+c.quote+'” ('+place(c)+')'});
   if(Array.isArray(j.witness))j.witness.forEach(function(w){if(w&&w.quote)carried+='\n“'+w.quote+'” ('+(w.ref||'Scripture')+')'});
   HIST.push({q:asked,a:carried});
+  movementSave({request_id:j.request_id||request_id,reader:READER,question:asked,history:HIST.slice(-6),kept:false,payload:j,expires_at:j.expires_at});
   if(j.read){add('<p class="ans">'+esc(j.answer||'')+'</p>');var i=-1;CH.forEach(function(c,n){if(c.chapter===j.read)i=n});if(i>=0)load(i,true);return}
   /* WORDS ONLY, THEN COPY AND HEAR (founder 11 Dec 2026: "the copy button and audio appear after the full text is done"): the answer's words
      come in, then its passages, unknowns and how it was read; only when all of it is shown do the copy and hear buttons appear. No voice plays by itself. */
@@ -169,7 +179,17 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
    d.querySelector('[data-copy]').onclick=function(){var t=this;(navigator.clipboard?navigator.clipboard.writeText(plain):Promise.reject()).then(function(){t.classList.add('done');setTimeout(function(){t.classList.remove('done')},1400)}).catch(function(){})};
    var hb=d.querySelector('[data-hear]');if(hb)hb.onclick=function(){hear(j,this)}})()})
  .catch(function(err){clearInterval(tick);w.remove();busy=false;var late=err&&err.name==='AbortError';
-  add('<p class="unk">'+(late?'The wait ended while this was still true: '+lastNote+' Nothing was made up in its place.':'Jedidiah is not reachable right now. Nothing was made up in his place.')+'</p>');if(was)A.play().catch(function(){})})}
+  movementSave({request_id:request_id,reader:READER,question:q,history:HIST.slice(-6),kept:true,note:lastNote});
+  add('<p class="unk">'+(late?'The wait ended while this was still true: '+lastNote+' Your question is kept. Nothing was made up in its place.':'The connection paused. Your question is kept. Nothing was made up in its place.')+'</p>');
+  if(!(extra&&extra.retried))setTimeout(function(){ask(q,{request_id:request_id||undefined,resume:true,retried:true,quiet:true})},4000);
+  if(was)A.play().catch(function(){})})}
+function resumeTalk(){var m=movementLoad();if(!m||!M||!M.ask_url)return;if(Array.isArray(m.history))HIST=m.history;
+ if(m.payload&&m.payload.answer){add('<p class="you">'+esc(m.question||'')+'</p>');var j=m.payload,text=String(j.answer).replace(/\n*— This (question|correction).*$/,''),h='<p class="ans">'+esc(text)+'</p>',plain=text;
+  (j.claims||[]).forEach(function(c){var name=c.label||((c.book?c.book+' ':'Genesis ')+c.chapter);h+='<p class="pass">“'+esc(c.quote)+'”<small>'+esc(/draft/i.test(name)?name:name.toUpperCase())+'</small></p>';plain+='\n\n“'+c.quote+'” — '+name});
+  if((j.chapters||[]).length)h+='<div class="how">Full reading · Genesis '+esc(j.chapters.join(', '))+'</div>';
+  h+='<div class="tools"><button data-copy="1" aria-label="Copy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>';
+  var d=add(h);d.querySelector('[data-copy]').onclick=function(){var t=this;(navigator.clipboard?navigator.clipboard.writeText(plain):Promise.reject()).then(function(){t.classList.add('done');setTimeout(function(){t.classList.remove('done')},1400)}).catch(function(){})};return}
+ if(m.kept&&m.question)ask(m.question,{request_id:m.request_id,resume:true})}
 /* THE WELCOME (founder 11 Dec 2026: "a free token of intro from aid ... dynamically relational ... it should be communion not some weird hurry up and type"):
    Jedidiah writes it for this moment - time of day here, first visit or returning, the chapter before them. Free, never counted. Only "seen before" is kept, on this phone. */
 function welcome(){var back=false;try{back=!!localStorage.getItem('aid_seen');localStorage.setItem('aid_seen','1')}catch(e){}
