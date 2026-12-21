@@ -163,7 +163,14 @@ function rawRead(f,ok){var r=new FileReader();r.onload=function(){ok({name:f.web
 function readFile(f){return new Promise(function(ok){if(!(/^image\//.test(f.type)||/\.(heic|heif)$/i.test(f.name))){rawRead(f,ok);return}var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var s=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);var d=cv.toDataURL('image/jpeg',.85);ok({name:f.name.replace(/\.[^.]+$/,'')+'.jpg',type:'image/jpeg',data:d,size:Math.round(d.length*.75)})};im.onerror=function(){URL.revokeObjectURL(u);rawRead(f,ok)};im.src=u})}
 function addFiles(list){var fs=[].slice.call(list||[]).filter(function(f){return !/(^|\/)\./.test(f.webkitRelativePath||f.name)});if(fs.length>20){add('<p class="unk">Only 20 files fit in one question; the first 20 are attached.</p>');fs=fs.slice(0,20)}Promise.all(fs.map(readFile)).then(function(rs){rs.forEach(function(a){if(a.error){add('<p class="unk">'+esc(a.name)+' '+a.error+'.</p>');return}if(attSize()+a.size>ATT_MAX){add('<p class="unk">'+esc(a.name)+' is too large to send with this question (15 MB in all).</p>');return}ATT.push(a)});chips()})}
 function loadLeft(){if(!M||!M.ask_url)return;timed(M.ask_url.replace(/\/ask$/,'/health'),{cache:'no-store'},15000).then(function(r){return r.json()}).then(function(j){showLeft(j&&j.today)}).catch(function(){})}
-function add(h){var d=document.createElement('div');d.innerHTML=h;$('talk').appendChild(d);$('talk').scrollTop=1e9;return d}
+/* THE CONVERSATION MAKES ROOM (founder 21 Dec 2026: "either the hello goes away, and then what I typed takes its place, so the screen makes room
+   for communion, or you allow some kind of scrolling"): a new question rises to the top of the conversation and the answer unfolds under it;
+   everything earlier stays above, a scroll away. Once the reader scrolls, the page leaves the scrolling to them until their next question. */
+var ANCHOR=null,HELD=false;
+function toBottom(){var t=$('talk');if(HELD)return;if(ANCHOR&&ANCHOR.parentNode)t.scrollTop=Math.max(0,ANCHOR.offsetTop-8);else t.scrollTop=1e9}
+function anchorAt(el){var t=$('talk');ANCHOR=el;HELD=false;t.style.paddingBottom=Math.max(20,t.clientHeight-90)+'px';toBottom()}
+['touchmove','wheel'].forEach(function(ev){$('talk').addEventListener(ev,function(){if(ANCHOR)HELD=true},{passive:true})});
+function add(h){var d=document.createElement('div');d.innerHTML=h;$('talk').appendChild(d);toBottom();return d}
 var READER=(function(){try{var r=localStorage.getItem('aid_reader');if(!r){r=(window.crypto&&crypto.randomUUID?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)));localStorage.setItem('aid_reader',r)}return r}catch(e){return ''}})();
 function movementLoad(){try{var m=JSON.parse(localStorage.getItem('aid_movement')||'null');if(m&&m.expires_at&&m.expires_at*1000<Date.now()){localStorage.removeItem('aid_movement');return null}return m}catch(e){return null}}
 function movementSave(row){try{if(row&&row.payload){var p={};for(var k in row.payload)if(k!=='voice')p[k]=row.payload[k];row.payload=p}if(row&&!row.expires_at)row.expires_at=Math.floor(Date.now()/1000)+36*3600;localStorage.setItem('aid_movement',JSON.stringify(row))}catch(e){}}
@@ -173,6 +180,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
   say={'received':'Your question has reached Jedidiah.','reading':'Finding the place in Genesis.','choosing':'Jedidiah is choosing where to read.','loading':'The reading model is loading.','with_jedidiah':'Jedidiah is writing.','ahead':'Another reading is ahead of this one.','learning':'Jedidiah is learning. Your question is kept, and the connection did not fail.'},
   tick=setInterval(function(){var s=Math.round((Date.now()-t0)/1000);w.firstChild.textContent=lastNote+' '+s+' s';
    fetch(M.ask_url+'?beat',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json()}).then(function(b){if(b.note)lastNote=b.note;else if(say[b.phase])lastNote=say[b.phase];w.firstChild.textContent=lastNote+' '+s+' s'}).catch(function(){})},2000);
+ anchorAt(you||w);
  var keptMove=movementLoad(),resume=!!(extra&&extra.resume),fresh=!!(extra&&extra.fresh)||!resume;
  var request_id=(extra&&extra.request_id)||(!fresh&&keptMove&&keptMove.kept&&keptMove.question===q&&keptMove.request_id)||'';
  var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6),correction:CORR.test(q),voice:false,reader:READER};
@@ -197,7 +205,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
      come in, then its passages, unknowns and how it was read; only when all of it is shown do the copy and hear buttons appear. No voice plays by itself. */
   var d=add('<p class="ans"></p>'),p=d.firstChild,words=answerText.split(/(\s+)/),k=0,plain=answerText;
   (j.claims||[]).forEach(function(c){plain+='\n\n“'+c.quote+'” — '+(c.label||('Genesis '+c.chapter))});(j.unknowns||[]).forEach(function(u){plain+='\n\n'+u});
-  (function more(){if(k<words.length){p.textContent+=words.slice(k,k+=6).join('');$('talk').scrollTop=1e9;return setTimeout(more,30)}
+  (function more(){if(k<words.length){p.textContent+=words.slice(k,k+=6).join('');toBottom();return setTimeout(more,30)}
    var h='',books=[];(j.claims||[]).forEach(function(c){var name=place(c);if(c.book&&books.indexOf(c.book)<0)books.push(c.book);h+='<p class="pass">“'+esc(c.quote)+'”<small>'+esc(/draft/i.test(name)?name:name.toUpperCase())+'</small></p>'});
    if(Array.isArray(j.witness))j.witness.forEach(function(w){if(!w||!w.quote)return;h+='<p class="pass">“'+esc(w.quote)+'”<small>'+esc([w.ref,w.translation].filter(Boolean).join(' · '))+'</small></p>';plain+='\n\n“'+w.quote+'” — '+(w.ref||'')});
    (j.unknowns||[]).forEach(function(u){h+='<p class="unk">'+esc(u)+'</p>'});
@@ -205,7 +213,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
    else if(!j.act&&((j.chapters||[]).length||books.length))h+='<div class="how">Full reading · '+esc(((j.chapters||[]).length?'Genesis '+j.chapters.join(', '):'')+(books.length?((j.chapters||[]).length?' · ':'')+books.join(', '):''))+'</div>';
    h+='<div class="tools"><button data-copy="1" aria-label="Copy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>'
      +((j.voice_id||(j.voice&&j.voice.data))?'<button data-hear="1" aria-label="Hear it"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>':'')+'</div>';
-   d.insertAdjacentHTML('beforeend',h);$('talk').scrollTop=1e9;
+   d.insertAdjacentHTML('beforeend',h);toBottom();
    var b=d.querySelector('[data-deeper]');if(b)b.onclick=function(){this.disabled=true;ask(asked,{mode:'full'})};
    d.querySelector('[data-copy]').onclick=function(){var t=this;(navigator.clipboard?navigator.clipboard.writeText(plain):Promise.reject()).then(function(){t.classList.add('done');setTimeout(function(){t.classList.remove('done')},1400)}).catch(function(){})};
    var hb=d.querySelector('[data-hear]');if(hb)hb.onclick=function(){hear(j,this)}})()})
