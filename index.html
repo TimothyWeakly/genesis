@@ -37,6 +37,7 @@ body.open #listen{opacity:1;pointer-events:auto}
 #talk{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + min(50vw,220px) + 74px);bottom:calc(env(safe-area-inset-bottom) + 96px);overflow-y:auto;
  padding:4px 22px 20px;z-index:2;opacity:0;transition:opacity .5s .6s;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%)}
 body.open #talk{opacity:1}
+#upd{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:5;display:none;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,192,106,.6);background:rgba(8,7,12,.85);color:var(--gold);font:20px/1 Georgia,serif;cursor:pointer}
 #left{flex:none;font-size:11px;color:#c9b98a;opacity:.75;white-space:nowrap}
 #att{width:38px;height:38px;border-radius:50%;border:0;background:none;color:var(--gold);font:26px/1 Georgia,serif;cursor:pointer;flex:none;margin-left:-12px}
 #chips{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 94px);z-index:3;display:none;flex-wrap:wrap;gap:6px}
@@ -100,6 +101,7 @@ body.open #prompt{opacity:1;transform:none;pointer-events:auto}
 <div id="tap">TAP TO ENTER</div>
 <div id="listen"><button id="prev" aria-label="Previous chapter">‹</button><span id="chname">Genesis 1</span><button id="play" aria-label="Listen">▶</button><button id="next" aria-label="Next chapter">›</button></div>
 <div id="talk"></div>
+<button type="button" id="upd" aria-label="A newer page is ready - tap to update" title="A newer page is ready - tap to update" onclick="location.reload()">&#8635;</button>
 <div id="chips"></div>
 <div id="attmenu"><button type="button" id="att-files">Files or photos</button><button type="button" id="att-folder">A folder</button></div>
 <input type="file" id="files" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.tsv,.json,.html,.htm,.xml,.rtf,.docx,.pptx,.log,.srt,.vtt">
@@ -147,11 +149,11 @@ $('sheet').onclick=function(e){var d=e.target.closest('[data-i]');if(history.sta
 
 /* asking: the reply says which way Jedidiah answered - a quick answer from one chapter (exact passages), or the full reading */
 /* QUESTIONS LEFT, SHOWN (founder 21 Dec 2026: "IT DOESNT SAY I HAVE 10 NO WHERE IN UI OR SHOWS HOW MANY I HAVE LEFT"): the door's own count */
-/* EVERY DEVICE RECEIVES THE UPDATE AT ONCE (founder 21 Dec 2026: "WHY DOESNT MY PHONE OR OTHERS DEVICES SHARE IN THE UPDATE ... THEN WE ALL WAIT"):
-   GitHub lets a browser keep a page for 10 minutes. On opening, on returning to the tab and every 5 minutes, the page asks for its own newest copy;
-   if it is newer than the one shown, it loads it - never while a question is on its way, words are being typed or files are waiting */
-function freshCheck(){if(busy||($('q')&&$('q').value)||(typeof ATT!=='undefined'&&ATT.length))return;fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){var lm=r.headers.get('last-modified');if(!lm)return;var mine=new Date(document.lastModified).getTime(),theirs=new Date(lm).getTime();if(theirs-mine>1500)location.reload()}).catch(function(){})}
-addEventListener('load',freshCheck);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')freshCheck()});setInterval(freshCheck,300000);
+/* AN UPDATE IS THE READER'S OWN CHOICE (founder 21 Dec 2026: "NO AUTO CHECKS...THEY EITHER SCAN AND WHILE ON APP AN UPDATE ICON APPEARS ... NO AUTO
+   CRAP UNLESS THEY THEMSELVES WANT THAT STUFF"): one look when the page is opened; if a newer page exists, a small update icon appears and
+   nothing changes until they tap it. No timers, no checks while they read. */
+function freshCheck(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){var lm=r.headers.get('last-modified');if(!lm)return;if(new Date(lm).getTime()-new Date(document.lastModified).getTime()>1500)$('upd').style.display='grid'}).catch(function(){})}
+addEventListener('load',freshCheck);
 function showLeft(t){if(!t||!t.questions_per_day)return;var l=$('left');l.textContent=t.questions_left+'/'+t.questions_per_day;l.title=t.questions_left+' of '+t.questions_per_day+' questions left today'}
 /* A READER'S OWN DOCUMENTS (founder 21 Dec 2026: "buttons where you can add files, photos, folders ... Jed actually read them"): read on the founder's laptop by Jedidiah; pictures are sent as JPEG so his 12B can see them */
 var ATT=[],ATT_MAX=15e6;
