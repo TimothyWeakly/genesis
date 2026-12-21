@@ -147,6 +147,11 @@ $('sheet').onclick=function(e){var d=e.target.closest('[data-i]');if(history.sta
 
 /* asking: the reply says which way Jedidiah answered - a quick answer from one chapter (exact passages), or the full reading */
 /* QUESTIONS LEFT, SHOWN (founder 21 Dec 2026: "IT DOESNT SAY I HAVE 10 NO WHERE IN UI OR SHOWS HOW MANY I HAVE LEFT"): the door's own count */
+/* EVERY DEVICE RECEIVES THE UPDATE AT ONCE (founder 21 Dec 2026: "WHY DOESNT MY PHONE OR OTHERS DEVICES SHARE IN THE UPDATE ... THEN WE ALL WAIT"):
+   GitHub lets a browser keep a page for 10 minutes. On opening, on returning to the tab and every 5 minutes, the page asks for its own newest copy;
+   if it is newer than the one shown, it loads it - never while a question is on its way, words are being typed or files are waiting */
+function freshCheck(){if(busy||($('q')&&$('q').value)||(typeof ATT!=='undefined'&&ATT.length))return;fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){var lm=r.headers.get('last-modified');if(!lm)return;var mine=new Date(document.lastModified).getTime(),theirs=new Date(lm).getTime();if(theirs-mine>1500)location.reload()}).catch(function(){})}
+addEventListener('load',freshCheck);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')freshCheck()});setInterval(freshCheck,300000);
 function showLeft(t){if(!t||!t.questions_per_day)return;var l=$('left');l.textContent=t.questions_left+'/'+t.questions_per_day;l.title=t.questions_left+' of '+t.questions_per_day+' questions left today'}
 /* A READER'S OWN DOCUMENTS (founder 21 Dec 2026: "buttons where you can add files, photos, folders ... Jed actually read them"): read on the founder's laptop by Jedidiah; pictures are sent as JPEG so his 12B can see them */
 var ATT=[],ATT_MAX=15e6;
