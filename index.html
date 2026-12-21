@@ -40,6 +40,7 @@ body.open #talk{opacity:1}
 #upd{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:5;display:none;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,192,106,.6);background:rgba(8,7,12,.85);color:var(--gold);font:20px/1 Georgia,serif;cursor:pointer}
 #wave{display:none;flex:none;width:44px;height:22px}
 .again{border:1px solid rgba(232,192,106,.6);background:none;color:var(--gold);border-radius:14px;padding:6px 14px;font:14px Georgia,serif;cursor:pointer}
+.next{margin:10px 0 2px}.next button{display:block;text-align:left;width:100%;background:none;border:0;border-left:2px solid rgba(190,160,255,.5);color:#c9b5ff;font:15px Georgia,serif;padding:6px 0 6px 10px;margin:4px 0;cursor:pointer}.next button:active{background:rgba(190,160,255,.08)}.next button:disabled{opacity:.5}
 #left{flex:none;font-size:11px;color:#c9b98a;opacity:.75;white-space:nowrap}
 #att{width:38px;height:38px;border-radius:50%;border:0;background:none;color:var(--gold);font:26px/1 Georgia,serif;cursor:pointer;flex:none;margin-left:-12px}
 #chips{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 94px);z-index:3;display:none;flex-wrap:wrap;gap:6px}
@@ -215,6 +216,9 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
    var h='',books=[];(j.claims||[]).forEach(function(c){var name=place(c);if(c.book&&books.indexOf(c.book)<0)books.push(c.book);h+='<p class="pass">“'+esc(c.quote)+'”<small>'+esc(/draft/i.test(name)?name:name.toUpperCase())+'</small></p>'});
    if(Array.isArray(j.witness))j.witness.forEach(function(w){if(!w||!w.quote)return;h+='<p class="pass">“'+esc(w.quote)+'”<small>'+esc([w.ref,w.translation].filter(Boolean).join(' · '))+'</small></p>';plain+='\n\n“'+w.quote+'” — '+(w.ref||'')});
    (j.unknowns||[]).forEach(function(u){h+='<p class="unk">'+esc(u)+'</p>'});
+   /* GO DEEPER (founder 21 Dec 2026: "When I clicked on those questions that you offered, I like that ... when I pushed the button, it didn't do anything"):
+      Jedidiah offers up to three questions to go deeper; one tap asks it */
+   if((j.next||[]).length)h+='<div class="next">'+j.next.map(function(x){return '<button type="button" data-next="1">'+esc(x)+'</button>'}).join('')+'</div>';
    if(j.mode==='fast')h+='<div class="how">Quick answer · read from Genesis '+esc((j.chapters||[]).join(', '))+' only <button data-deeper="1">Go deeper</button></div>';
    else if(!j.act&&((j.chapters||[]).length||books.length))h+='<div class="how">Full reading · '+esc(((j.chapters||[]).length?'Genesis '+j.chapters.join(', '):'')+(books.length?((j.chapters||[]).length?' · ':'')+books.join(', '):''))+'</div>';
    h+='<div class="tools"><button data-copy="1" aria-label="Copy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>'
@@ -222,6 +226,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
    d.insertAdjacentHTML('beforeend',h);toBottom();
    var b=d.querySelector('[data-deeper]');if(b)b.onclick=function(){this.disabled=true;ask(asked,{mode:'full'})};
    d.querySelector('[data-copy]').onclick=function(){var t=this;(navigator.clipboard?navigator.clipboard.writeText(plain):Promise.reject()).then(function(){t.classList.add('done');setTimeout(function(){t.classList.remove('done')},1400)}).catch(function(){})};
+   [].forEach.call(d.querySelectorAll('[data-next]'),function(b){b.onclick=function(){if(busy)return;b.disabled=true;ask(b.textContent)}});
    var hb=d.querySelector('[data-hear]');if(hb)hb.onclick=function(){hear(j,this)}})()})
  .catch(function(err){clearInterval(tick);w.remove();busy=false;var late=err&&err.name==='AbortError';
   movementSave({request_id:request_id,reader:READER,question:q,history:HIST.slice(-6),kept:true,note:lastNote});
