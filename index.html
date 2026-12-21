@@ -177,6 +177,9 @@ function anchorAt(el){var t=$('talk');ANCHOR=el;HELD=false;t.style.paddingBottom
 /* NOTHING IS ASKED FOR THE READER (founder 21 Dec 2026: "i didnt even ask him that question" - the page had re-sent a kept question on every
    opening and after every pause): a question that has not been answered waits with an Ask again button; only the reader's tap sends it. */
 function askAgain(q,rid){var d=add('<p><button type="button" class="again">Ask again</button></p>');d.querySelector('button').onclick=function(){d.remove();ask(q,{request_id:rid||undefined,resume:true})}}
+/* THE FOUNDER IS PRESENT (founder 21 Dec 2026): his own heart-key QR opens this page with #mine=<key>. The part after # never reaches any server; it is kept on
+   his phone only, cleared from the address bar, and sent with his questions - the door counts him as the steward only while his heart is live on his laptop. */
+var FKEY=(function(){try{var m=/(?:^|[#&])mine=([^&]+)/.exec(location.hash||'');if(m){localStorage.setItem('aid_founder_key',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}return localStorage.getItem('aid_founder_key')||''}catch(e){return ''}})();
 function add(h){var d=document.createElement('div');d.innerHTML=h;$('talk').appendChild(d);toBottom();return d}
 var READER=(function(){try{var r=localStorage.getItem('aid_reader');if(!r){r=(window.crypto&&crypto.randomUUID?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)));localStorage.setItem('aid_reader',r)}return r}catch(e){return ''}})();
 function movementLoad(){try{var m=JSON.parse(localStorage.getItem('aid_movement')||'null');if(m&&m.expires_at&&m.expires_at*1000<Date.now()){localStorage.removeItem('aid_movement');return null}return m}catch(e){return null}}
@@ -191,6 +194,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
  var keptMove=movementLoad(),resume=!!(extra&&extra.resume),fresh=!!(extra&&extra.fresh)||!resume;
  var request_id=(extra&&extra.request_id)||(!fresh&&keptMove&&keptMove.kept&&keptMove.question===q&&keptMove.request_id)||'';
  var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6),correction:CORR.test(q),voice:false,reader:READER};
+ if(FKEY)body.founder_key=FKEY;
  if(ATT.length){body.attachments=ATT.map(function(a){return {name:a.name,type:a.type,data:a.data}});body.correction=false;add('<p class="you"><small>'+esc(ATT.map(function(a){return a.name}).join(', '))+'</small></p>');ATT=[];chips()}
  if(!fresh&&request_id)body.request_id=request_id;
  if(fresh)body.fresh=true;
