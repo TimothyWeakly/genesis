@@ -38,6 +38,8 @@ body.open #listen{opacity:1;pointer-events:auto}
  padding:4px 22px 20px;z-index:2;opacity:0;transition:opacity .5s .6s;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%)}
 body.open #talk{opacity:1}
 #upd{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:5;display:none;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,192,106,.6);background:rgba(8,7,12,.85);color:var(--gold);font:20px/1 Georgia,serif;cursor:pointer}
+#wave{display:none;flex:none;width:44px;height:22px}
+.again{border:1px solid rgba(232,192,106,.6);background:none;color:var(--gold);border-radius:14px;padding:6px 14px;font:14px Georgia,serif;cursor:pointer}
 #left{flex:none;font-size:11px;color:#c9b98a;opacity:.75;white-space:nowrap}
 #att{width:38px;height:38px;border-radius:50%;border:0;background:none;color:var(--gold);font:26px/1 Georgia,serif;cursor:pointer;flex:none;margin-left:-12px}
 #chips{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 94px);z-index:3;display:none;flex-wrap:wrap;gap:6px}
@@ -110,6 +112,7 @@ body.open #prompt{opacity:1;transform:none;pointer-events:auto}
  <button type="button" id="att" aria-label="Attach files, photos or a folder">+</button>
  <input id="q" placeholder="Ask about Genesis" enterkeyhint="send" maxlength="600">
  <span id="left"></span>
+ <canvas id="wave" width="44" height="22" aria-hidden="true"></canvas>
  <button type="button" id="mic" aria-label="Speak"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
  <button id="send" aria-label="Ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5 5.5 12z"/></svg></button>
 </form>
@@ -170,6 +173,9 @@ var ANCHOR=null,HELD=false;
 function toBottom(){var t=$('talk');if(HELD)return;if(ANCHOR&&ANCHOR.parentNode)t.scrollTop=Math.max(0,ANCHOR.offsetTop-8);else t.scrollTop=1e9}
 function anchorAt(el){var t=$('talk');ANCHOR=el;HELD=false;t.style.paddingBottom=Math.max(20,t.clientHeight-90)+'px';toBottom()}
 ['touchmove','wheel'].forEach(function(ev){$('talk').addEventListener(ev,function(){if(ANCHOR)HELD=true},{passive:true})});
+/* NOTHING IS ASKED FOR THE READER (founder 21 Dec 2026: "i didnt even ask him that question" - the page had re-sent a kept question on every
+   opening and after every pause): a question that has not been answered waits with an Ask again button; only the reader's tap sends it. */
+function askAgain(q,rid){var d=add('<p><button type="button" class="again">Ask again</button></p>');d.querySelector('button').onclick=function(){d.remove();ask(q,{request_id:rid||undefined,resume:true})}}
 function add(h){var d=document.createElement('div');d.innerHTML=h;$('talk').appendChild(d);toBottom();return d}
 var READER=(function(){try{var r=localStorage.getItem('aid_reader');if(!r){r=(window.crypto&&crypto.randomUUID?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)));localStorage.setItem('aid_reader',r)}return r}catch(e){return ''}})();
 function movementLoad(){try{var m=JSON.parse(localStorage.getItem('aid_movement')||'null');if(m&&m.expires_at&&m.expires_at*1000<Date.now()){localStorage.removeItem('aid_movement');return null}return m}catch(e){return null}}
@@ -220,7 +226,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
  .catch(function(err){clearInterval(tick);w.remove();busy=false;var late=err&&err.name==='AbortError';
   movementSave({request_id:request_id,reader:READER,question:q,history:HIST.slice(-6),kept:true,note:lastNote});
   add('<p class="unk">'+(late?'The wait ended while this was still true: '+lastNote+' Your question is kept. Nothing was made up in its place.':'The connection paused. Your question is kept. Nothing was made up in its place.')+'</p>');
-  if(!(extra&&extra.retried))setTimeout(function(){ask(q,{request_id:request_id||undefined,resume:true,retried:true,quiet:true})},4000);
+  askAgain(q,request_id);
   if(was)A.play().catch(function(){})})}
 function resumeTalk(){var m=movementLoad();if(!m||!M||!M.ask_url)return;if(Array.isArray(m.history))HIST=m.history;
  if(m.payload&&m.payload.answer){add('<p class="you">'+esc(m.question||'')+'</p>');var j=m.payload,text=String(j.answer).replace(/\n*— This (question|correction).*$/,''),h='<p class="ans">'+esc(text)+'</p>',plain=text;
@@ -228,7 +234,7 @@ function resumeTalk(){var m=movementLoad();if(!m||!M||!M.ask_url)return;if(Array
   if((j.chapters||[]).length)h+='<div class="how">Full reading · Genesis '+esc(j.chapters.join(', '))+'</div>';
   h+='<div class="tools"><button data-copy="1" aria-label="Copy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>';
   var d=add(h);d.querySelector('[data-copy]').onclick=function(){var t=this;(navigator.clipboard?navigator.clipboard.writeText(plain):Promise.reject()).then(function(){t.classList.add('done');setTimeout(function(){t.classList.remove('done')},1400)}).catch(function(){})};return}
- if(m.kept&&m.question)ask(m.question,{request_id:m.request_id,resume:true})}
+ if(m.kept&&m.question){add('<p class="you">'+esc(m.question)+'</p>');add('<p class="unk">This question has not been answered yet.</p>');askAgain(m.question,m.request_id)}}
 /* THE WELCOME (founder 11 Dec 2026: "a free token of intro from aid ... dynamically relational ... it should be communion not some weird hurry up and type"):
    Jedidiah writes it for this moment - time of day here, first visit or returning, the chapter before them. Free, never counted. Only "seen before" is kept, on this phone. */
 function welcome(){var back=false;try{back=!!localStorage.getItem('aid_seen');localStorage.setItem('aid_seen','1')}catch(e){}
@@ -254,12 +260,22 @@ $('att-files').onclick=function(){$('attmenu').style.display='none';$('files').c
 $('files').onchange=function(){addFiles(this.files);this.value=''};$('folder').onchange=function(){addFiles(this.files);this.value=''};
 
 /* speaking: recorded on the phone, turned into words on the founder's laptop; the recording is not kept */
-var REC=null;$('mic').onclick=function(){var m=this;if(REC){REC.stop();return}
+/* WORDS AS YOU SPEAK (founder 21 Dec 2026: "I figured there'd be like that little wave on the prompt, and as I'm talking, my words would appear"):
+   a live wave while the mic listens; every moment the words heard so far fill the question box (turned into text on the founder's laptop,
+   never an outside service, never counted); a second tap stops, the words stay in the box, and the reader sends them when they choose. */
+var REC=null,STREAM=null,HCH=[],HBUSY=false,HTIMER=null,MTYPE='',HSEQ=0,HSHOWN=0;
+function hearNow(final){if(!HCH.length||!M||!M.ask_url){if(final)micDone();return}if(HBUSY&&!final)return;HBUSY=true;var me=++HSEQ,b=new Blob(HCH,{type:MTYPE||'audio/webm'}),fr=new FileReader();
+ fr.onload=function(){timed(M.ask_url+'?hear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:String(fr.result).split(',')[1],mime:b.type})},60000)
+  .then(function(r){return r.json()}).then(function(j){HBUSY=false;if(me>=HSHOWN&&j&&typeof j.heard==='string'&&j.heard){HSHOWN=me;$('q').value=j.heard}if(final)micDone()})
+  .catch(function(){HBUSY=false;if(final)micDone()})};fr.readAsDataURL(b)}
+function micDone(){var q=$('q');q.placeholder='Ask about Genesis';$('mic').disabled=false;if(!q.value)add('<p class="unk">Your words did not come through that time. Tap the mic and speak again, or type.</p>');else q.focus()}
+function waveStart(st){try{var ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=64;ac.createMediaStreamSource(st).connect(an);var c=$('wave'),x=c.getContext('2d'),d=new Uint8Array(an.frequencyBinCount);c.style.display='block';
+ (function draw(){if(!REC){c.style.display='none';try{ac.close()}catch(e){}return}an.getByteFrequencyData(d);x.clearRect(0,0,c.width,c.height);x.fillStyle='#e8c06a';var n=9,w=c.width/n;for(var i=0;i<n;i++){var h=Math.max(2,d[i+2]/255*c.height);x.fillRect(i*w+1,(c.height-h)/2,w-2,h)}requestAnimationFrame(draw)})()}catch(e){}}
+$('mic').onclick=function(){var m=this;
+ if(REC){var r=REC;REC=null;clearInterval(HTIMER);m.classList.remove('on');m.disabled=true;$('q').placeholder='Finishing your words...';r.onstop=function(){if(STREAM)STREAM.getTracks().forEach(function(t){t.stop()});hearNow(true)};r.stop();return}
  if(!navigator.mediaDevices||!window.MediaRecorder){add('<p class="unk">This phone cannot record here. Type your question instead.</p>');return}
- navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){var ch=[],r=new MediaRecorder(st);REC=r;m.classList.add('on');
-  r.ondataavailable=function(e){if(e.data.size)ch.push(e.data)};
-  r.onstop=function(){REC=null;m.classList.remove('on');st.getTracks().forEach(function(t){t.stop()});var b=new Blob(ch,{type:r.mimeType||'audio/webm'}),fr=new FileReader();
-   fr.onload=function(){ask('(spoken)',{audio:String(fr.result).split(',')[1],mime:b.type})};fr.readAsDataURL(b)};r.start()})
+ navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){STREAM=st;HCH=[];HSEQ=0;HSHOWN=0;var r=new MediaRecorder(st);MTYPE=r.mimeType;REC=r;m.classList.add('on');$('q').value='';$('q').placeholder='Listening... tap the mic when done';
+  r.ondataavailable=function(e){if(e.data&&e.data.size)HCH.push(e.data)};r.start(1000);HTIMER=setInterval(function(){hearNow(false)},1500);waveStart(st)})
  .catch(function(){add('<p class="unk">Your phone said no to the microphone.</p>')})};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});   /* Genesis still opens offline */
 </script>
