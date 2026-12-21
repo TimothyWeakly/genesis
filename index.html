@@ -54,6 +54,7 @@ body:not(.open) #talk{pointer-events:none}   /* the hidden answer area never cat
 .pass{border-left:2px solid var(--gold);padding:4px 0 4px 12px;margin:8px 0;font-size:15px;line-height:1.5;color:#f3e7cc;overflow-wrap:break-word}
 .pass small{display:block;color:var(--gold);font-size:12px;letter-spacing:.1em;margin-top:3px}
 .unk{color:#c8b8f0;font-size:14.5px;margin:8px 0;line-height:1.5}
+.nexth{display:block;color:var(--dim);font-size:11px;letter-spacing:.12em;margin:10px 0 2px;text-transform:uppercase}
 .srcs{margin:12px 0 4px;padding-top:8px;border-top:1px solid rgba(232,196,104,.18);font-size:12.5px;line-height:1.6;color:var(--dim)}
 .srcs b{display:block;color:var(--gold);font-weight:normal;letter-spacing:.12em;font-size:11px;margin-bottom:2px}
 .srcs a{color:#d9c79c;text-decoration:underline;text-decoration-color:rgba(232,196,104,.4);overflow-wrap:anywhere}
@@ -227,7 +228,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
       Jedidiah offers up to three questions to go deeper; one tap asks it */
    /* SOURCES AT THE BOTTOM (founder 21 Dec 2026: "Perplexity does this well ... It should have the sources at the bottom") */
    if((j.sources||[]).length){h+='<div class="srcs"><b>SOURCES</b>'+j.sources.map(function(x){var t=esc(x.n+'. '+x.name);return /^https?:\/\//.test(x.url||'')?'<div><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+t+'</a></div>':'<div>'+t+'</div>'}).join('')+'</div>';plain+='\n\nSources:'+j.sources.map(function(x){return '\n'+x.n+'. '+x.name+(x.url?' - '+x.url:'')}).join('')}
-   if((j.next||[]).length)h+='<div class="next">'+j.next.map(function(x){return '<button type="button" data-next="1">'+esc(x)+'</button>'}).join('')+'</div>';
+   if((j.next||[]).length)h+='<div class="next"><small class="nexth">Ask Jedidiah next</small>'+j.next.map(function(x){return '<button type="button" data-next="1">'+esc(x)+'</button>'}).join('')+'</div>';
    if(j.mode==='fast')h+='<div class="how">Quick answer · read from Genesis '+esc((j.chapters||[]).join(', '))+' only <button data-deeper="1">Go deeper</button></div>';
    else if(!j.act&&((j.chapters||[]).length||books.length))h+='<div class="how">Full reading · '+esc(((j.chapters||[]).length?'Genesis '+j.chapters.join(', '):'')+(books.length?((j.chapters||[]).length?' · ':'')+books.join(', '):''))+'</div>';
    h+='<div class="tools"><button data-copy="1" aria-label="Copy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>'
