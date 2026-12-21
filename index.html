@@ -37,6 +37,8 @@ body.open #listen{opacity:1;pointer-events:auto}
 #talk{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + min(50vw,220px) + 74px);bottom:calc(env(safe-area-inset-bottom) + 96px);overflow-y:auto;
  padding:4px 22px 20px;z-index:2;opacity:0;transition:opacity .5s .6s;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%)}
 body.open #talk{opacity:1}
+#left{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:3;text-align:center;font-size:12px;color:#c9b98a;opacity:0;transition:opacity .4s;pointer-events:none}
+body.open #left{opacity:.85}
 body:not(.open) #talk{pointer-events:none}   /* the hidden answer area never catches the tap meant for the sphere (11 Dec 2026: it covered the sphere and entering took 10+ s) */
 .you{color:var(--dim);font-size:14px;margin:18px 0 8px;font-style:italic}
 .ans{font-size:16.5px;line-height:1.55;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:break-word}
@@ -93,6 +95,7 @@ body.open #prompt{opacity:1;transform:none;pointer-events:auto}
 <div id="tap">TAP TO ENTER</div>
 <div id="listen"><button id="prev" aria-label="Previous chapter">‹</button><span id="chname">Genesis 1</span><button id="play" aria-label="Listen">▶</button><button id="next" aria-label="Next chapter">›</button></div>
 <div id="talk"></div>
+<div id="left"></div>
 <form id="prompt" autocomplete="off">
  <input id="q" placeholder="Ask about Genesis" enterkeyhint="send" maxlength="600">
  <button type="button" id="mic" aria-label="Speak"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -122,7 +125,7 @@ $('sphere').onclick=function(){if(document.body.classList.contains('open')&&Date
 /* BACK STAYS IN THE APP (founder 11 Dec 2026: back took him out of the app to the camera): back closes the chapter list, then returns to the Communion sphere */
 addEventListener('popstate',function(){if($('sheet').classList.contains('open')){$('sheet').classList.remove('open');return}if(document.body.classList.contains('open')){document.body.classList.remove('open');$('q').blur()}});
 
-fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){M=j;CH=j.chapters||[];show(0);resumeTalk()}).catch(function(){});
+fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){M=j;CH=j.chapters||[];show(0);resumeTalk();loadLeft()}).catch(function(){});
 function show(i){idx=Math.max(0,Math.min(CH.length-1,i));var c=CH[idx];if(c)$('chname').textContent='Genesis '+c.chapter+' · '+c.title}
 function load(i,play){show(i);A.src=CH[idx].file;if(play)A.play().catch(function(){});$('play').textContent=play?'❚❚':'▶'}
 $('prev').onclick=function(){load(idx-1,!A.paused)};$('next').onclick=function(){load(idx+1,!A.paused)};
@@ -133,6 +136,9 @@ function openSheet(){var h='';CH.forEach(function(c,i){h+='<div data-i="'+i+'"><
 $('sheet').onclick=function(e){var d=e.target.closest('[data-i]');if(history.state&&history.state.aid==='sheet')history.back();else this.classList.remove('open');if(d)load(+d.dataset.i,true)};
 
 /* asking: the reply says which way Jedidiah answered - a quick answer from one chapter (exact passages), or the full reading */
+/* QUESTIONS LEFT, SHOWN (founder 21 Dec 2026: "IT DOESNT SAY I HAVE 10 NO WHERE IN UI OR SHOWS HOW MANY I HAVE LEFT"): the door's own count */
+function showLeft(t){if(!t||!t.questions_per_day)return;$('left').textContent=t.questions_left+' of '+t.questions_per_day+' questions left today'}
+function loadLeft(){if(!M||!M.ask_url)return;timed(M.ask_url.replace(/\/ask$/,'/health'),{cache:'no-store'},15000).then(function(r){return r.json()}).then(function(j){showLeft(j&&j.today)}).catch(function(){})}
 function add(h){var d=document.createElement('div');d.innerHTML=h;$('talk').appendChild(d);$('talk').scrollTop=1e9;return d}
 var READER=(function(){try{var r=localStorage.getItem('aid_reader');if(!r){r=(window.crypto&&crypto.randomUUID?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)));localStorage.setItem('aid_reader',r)}return r}catch(e){return ''}})();
 function movementLoad(){try{var m=JSON.parse(localStorage.getItem('aid_movement')||'null');if(m&&m.expires_at&&m.expires_at*1000<Date.now()){localStorage.removeItem('aid_movement');return null}return m}catch(e){return null}}
@@ -151,7 +157,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
  if(extra)for(var k in extra)if(k!=='resume'&&k!=='fresh'&&k!=='request_id'&&k!=='quiet'&&k!=='retried')body[k]=extra[k];
  movementSave({request_id:request_id,reader:READER,question:q,history:HIST.slice(-6),kept:true,note:lastNote,expires_at:keptMove&&keptMove.expires_at});
  timed(M.ask_url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},240000)
- .then(function(r){return r.json()}).then(function(j){clearInterval(tick);w.remove();busy=false;
+ .then(function(r){return r.json()}).then(function(j){clearInterval(tick);w.remove();busy=false;showLeft(j&&j.accounting&&j.accounting.today||(j&&j.limit?{questions_per_day:j.questions_per_day,questions_left:0}:null));
   if(j.kept){movementSave({request_id:j.request_id||request_id,reader:READER,question:q,history:HIST.slice(-6),kept:true,note:j.answer||lastNote,expires_at:j.expires_at});var held=add('<p class="unk">'+esc(j.answer||lastNote)+'</p><p class="how"><button data-fresh="1">Ask this as a new question</button></p>');held.querySelector('[data-fresh]').onclick=function(){this.disabled=true;ask(q,{fresh:true})};return}
   if(j.heard!==undefined)add('<p class="you">'+esc(j.heard||'(no words heard)')+'</p>');
   if(j.act){add('<p class="ans">'+esc(j.answer||'')+'</p>');if(j.act==='play'&&!was)$('play').click();return}
