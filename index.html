@@ -114,7 +114,7 @@ body.open #prompt{opacity:1;transform:none;pointer-events:auto}
 <input type="file" id="folder" webkitdirectory multiple hidden>
 <form id="prompt" autocomplete="off">
  <button type="button" id="att" aria-label="Attach files, photos or a folder">+</button>
- <input id="q" placeholder="Ask about Genesis" enterkeyhint="send" maxlength="600">
+ <input id="q" placeholder="Ask Jedidiah" enterkeyhint="send" maxlength="600">
  <span id="left"></span>
  <canvas id="wave" width="44" height="22" aria-hidden="true"></canvas>
  <button type="button" id="mic" aria-label="Speak"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -190,7 +190,7 @@ function movementSave(row){try{if(row&&row.payload){var p={};for(var k in row.pa
 function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">Jedidiah cannot be reached from this page. Listening works without him.</p>');return}
  busy=true;var was=false;
  var you=(extra&&(extra.audio||extra.quiet))?null:add('<p class="you">'+esc(q)+'</p>'),w=add('<p class="wait">Your question has reached Jedidiah.</p>'),t0=Date.now(),lastNote='Your question has reached Jedidiah.',
-  say={'received':'Your question has reached Jedidiah.','reading':'Finding the place in Genesis.','choosing':'Jedidiah is choosing where to read.','loading':'The reading model is loading.','with_jedidiah':'Jedidiah is writing.','ahead':'Another reading is ahead of this one.','learning':'Jedidiah is learning. Your question is kept, and the connection did not fail.'},
+  say={'received':'Your question has reached Jedidiah.','reading':'Jedidiah is gathering his witness.','choosing':'Jedidiah is choosing where to read.','loading':'The reading model is loading.','with_jedidiah':'Jedidiah is writing.','ahead':'Another reading is ahead of this one.','learning':'Jedidiah is learning. Your question is kept, and the connection did not fail.'},
   tick=setInterval(function(){var s=Math.round((Date.now()-t0)/1000);w.firstChild.textContent=lastNote+' '+s+' s';
    fetch(M.ask_url+'?beat',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json()}).then(function(b){if(b.note)lastNote=b.note;else if(say[b.phase])lastNote=say[b.phase];w.firstChild.textContent=lastNote+' '+s+' s'}).catch(function(){})},2000);
  anchorAt(you||w);
@@ -245,6 +245,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
 function resumeTalk(){var m=movementLoad();if(!m||!M||!M.ask_url)return;if(Array.isArray(m.history))HIST=m.history;
  if(m.payload&&m.payload.answer){add('<p class="you">'+esc(m.question||'')+'</p>');var j=m.payload,text=String(j.answer).replace(/\n*— This (question|correction).*$/,''),h='<p class="ans">'+esc(text)+'</p>',plain=text;
   (j.claims||[]).forEach(function(c){var name=c.label||((c.book?c.book+' ':'Genesis ')+c.chapter);h+='<p class="pass">“'+esc(c.quote)+'”<small>'+esc(/draft/i.test(name)?name:name.toUpperCase())+'</small></p>';plain+='\n\n“'+c.quote+'” — '+name});
+  if((j.sources||[]).length)h+='<div class="srcs"><b>SOURCES</b>'+j.sources.map(function(x){var t=esc(x.n+'. '+x.name);return /^https?:\/\//.test(x.url||'')?'<div><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+t+'</a></div>':'<div>'+t+'</div>'}).join('')+'</div>';   /* restored answers keep their sources too (Codex §107) */
   if((j.chapters||[]).length)h+='<div class="how">Full reading · Genesis '+esc(j.chapters.join(', '))+'</div>';
   h+='<div class="tools"><button data-copy="1" aria-label="Copy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>';
   var d=add(h);d.querySelector('[data-copy]').onclick=function(){var t=this;(navigator.clipboard?navigator.clipboard.writeText(plain):Promise.reject()).then(function(){t.classList.add('done');setTimeout(function(){t.classList.remove('done')},1400)}).catch(function(){})};return}
@@ -282,7 +283,7 @@ function hearNow(final){if(!HCH.length||!M||!M.ask_url){if(final)micDone();retur
  fr.onload=function(){timed(M.ask_url+'?hear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:String(fr.result).split(',')[1],mime:b.type})},60000)
   .then(function(r){return r.json()}).then(function(j){HBUSY=false;if(me>=HSHOWN&&j&&typeof j.heard==='string'&&j.heard){HSHOWN=me;$('q').value=j.heard}if(final)micDone()})
   .catch(function(){HBUSY=false;if(final)micDone()})};fr.readAsDataURL(b)}
-function micDone(){var q=$('q');q.placeholder='Ask about Genesis';$('mic').disabled=false;if(!q.value)add('<p class="unk">Your words did not come through that time. Tap the mic and speak again, or type.</p>');else q.focus()}
+function micDone(){var q=$('q');q.placeholder='Ask Jedidiah';$('mic').disabled=false;if(!q.value)add('<p class="unk">Your words did not come through that time. Tap the mic and speak again, or type.</p>');else q.focus()}
 function waveStart(st){try{var ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=64;ac.createMediaStreamSource(st).connect(an);var c=$('wave'),x=c.getContext('2d'),d=new Uint8Array(an.frequencyBinCount);c.style.display='block';
  (function draw(){if(!REC){c.style.display='none';try{ac.close()}catch(e){}return}an.getByteFrequencyData(d);x.clearRect(0,0,c.width,c.height);x.fillStyle='#e8c06a';var n=9,w=c.width/n;for(var i=0;i<n;i++){var h=Math.max(2,d[i+2]/255*c.height);x.fillRect(i*w+1,(c.height-h)/2,w-2,h)}requestAnimationFrame(draw)})()}catch(e){}}
 $('mic').onclick=function(){var m=this;
