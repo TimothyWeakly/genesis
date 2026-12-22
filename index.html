@@ -224,7 +224,6 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
  var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6),correction:CORR.test(q),voice:false,reader:READER};
  if(FKEY)body.founder_key=FKEY;
  if(ATT.length){body.attachments=ATT.map(function(a){return {name:a.name,type:a.type,data:a.data}});body.correction=false;add('<p class="you"><small>'+esc(ATT.map(function(a){return a.name}).join(', '))+'</small></p>');ATT=[];chips()}
- if(COMMUNION_KEY)body.communion_key=COMMUNION_KEY;
  if(FKEY)body.founder_key=FKEY;else if(OKEY)body.open_key=OKEY;if(RELATE)body.relate=true;
  if(!fresh&&request_id)body.request_id=request_id;
  if(fresh)body.fresh=true;
