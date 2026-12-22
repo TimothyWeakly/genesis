@@ -221,7 +221,8 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
  anchorAt(you||w);
  var keptMove=movementLoad(),resume=!!(extra&&extra.resume),fresh=!!(extra&&extra.fresh)||!resume;
  var request_id=(extra&&extra.request_id)||(!fresh&&keptMove&&keptMove.kept&&keptMove.question===q&&keptMove.request_id)||'';
- var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6),correction:CORR.test(q),voice:false,reader:READER};
+ /* only the questions travel back to the door, never earlier answers (founder 22 Dec 2026, Cursor's examination - "number 2 sure") */
+ var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6).map(function(h){return {q:h&&h.q}}),correction:CORR.test(q),voice:false,reader:READER};
  if(FKEY)body.founder_key=FKEY;
  if(ATT.length){body.attachments=ATT.map(function(a){return {name:a.name,type:a.type,data:a.data}});body.correction=false;add('<p class="you"><small>'+esc(ATT.map(function(a){return a.name}).join(', '))+'</small></p>');ATT=[];chips()}
  if(FKEY)body.founder_key=FKEY;else if(OKEY)body.open_key=OKEY;if(RELATE)body.relate=true;
