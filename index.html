@@ -297,7 +297,9 @@ function hear(j,btn){if(JV&&JV._b===btn){JV.pause();JV=null;btn.classList.remove
  timed(M.ask_url+'?voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.voice_id})},120000)
  .then(function(r){return r.json()}).then(function(x){play(x.voice)}).catch(function(){btn.classList.remove('on')})}
 $('prompt').onsubmit=function(e){e.preventDefault();var q=$('q').value.trim();if(!q&&ATT.length)q='Read what I attached.';$('q').value='';ask(q)};
-$('att').onclick=function(){if(matchMedia('(pointer:coarse)').matches){$('files').click();return}var m=$('attmenu');m.style.display=m.style.display==='flex'?'none':'flex'};
+/* the + opens its menu on a phone too, so 'Let my movements help others' can be seen and pressed (founder 22 Dec 2026: "The add button or im assuming the let my
+   movement is cant use or see"); a phone has no folder picker, so that line is left out there */
+$('att').onclick=function(){var m=$('attmenu');if(matchMedia('(pointer:coarse)').matches)$('att-folder').style.display='none';m.style.display=m.style.display==='flex'?'none':'flex'};
 $('att-files').onclick=function(){$('attmenu').style.display='none';$('files').click()};$('att-folder').onclick=function(){$('attmenu').style.display='none';$('folder').click()};
 $('relate').onclick=function(){$('attmenu').style.display='none';relateToggle()};relateShow();
 $('files').onchange=function(){addFiles(this.files);this.value=''};$('folder').onchange=function(){addFiles(this.files);this.value=''};
