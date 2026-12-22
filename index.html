@@ -110,7 +110,7 @@ body.open #prompt{opacity:1;transform:none;pointer-events:auto}
 <div id="talk"></div>
 <button type="button" id="upd" aria-label="A newer page is ready - tap to update" title="A newer page is ready - tap to update" onclick="location.reload()">&#8635;</button>
 <div id="chips"></div>
-<div id="attmenu"><button type="button" id="att-files">Files or photos</button><button type="button" id="att-folder">A folder</button></div>
+<div id="attmenu"><button type="button" id="att-files">Files or photos</button><button type="button" id="att-folder">A folder</button><button type="button" id="relate"></button></div>
 <input type="file" id="files" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.tsv,.json,.html,.htm,.xml,.rtf,.docx,.pptx,.log,.srt,.vtt">
 <input type="file" id="folder" webkitdirectory multiple hidden>
 <form id="prompt" autocomplete="off">
@@ -199,6 +199,12 @@ function anchorAt(el){var t=$('talk');ANCHOR=el;HELD=false;t.style.paddingBottom
 function askAgain(q,rid){var d=add('<p><button type="button" class="again">Ask again</button></p>');d.querySelector('button').onclick=function(){d.remove();ask(q,{request_id:rid||undefined,resume:true})}}
 /* THE FOUNDER IS PRESENT (founder 21 Dec 2026): his own heart-key QR opens this page with #mine=<key>. The part after # never reaches any server; it is kept on
    his phone only, cleared from the address bar, and sent with his questions - the door counts him as the steward only while his heart is live on his laptop. */
+/* LET MY MOVEMENTS HELP OTHERS (founder 22 Dec 2026: relational movement - "Add it"): off until the reader chooses it; one press, plainly said. When on, a
+   movement leaves only what it serves (AID's languages, the fields it serves, the public sources the answer stood on) - never their words, never who. */
+var RELATE=(function(){try{return localStorage.getItem('aid_relate')==='1'}catch(e){return false}})();
+function relateShow(){var b=$('relate');if(b)b.textContent=(RELATE?'\u2713 ':'')+'Let my movements help others: '+(RELATE?'on':'off')}
+function relateToggle(){RELATE=!RELATE;try{localStorage.setItem('aid_relate',RELATE?'1':'0')}catch(e){}relateShow();
+ add('<p class="unk">'+(RELATE?'Your movements may now help others. Only what they serve is kept: AID\u2019s languages, the fields they serve and the public sources an answer stood on. Never your words, never who you are. Turn it off any time in the + menu.':'Your movements no longer relate to anyone else\u2019s. Nothing more is kept from them.')+'</p>')}
 /* UNLIMITED, STILL COUNTING (founder 22 Dec 2026): someone the founder opened unlimited movements for carries an open key from his link (#open=...) */
 var OKEY=(function(){try{var m=/(?:^|[#&])open=([^&]+)/.exec(location.hash||'');if(m){localStorage.setItem('aid_open_key',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}return localStorage.getItem('aid_open_key')||''}catch(e){return ''}})();
 var FKEY=(function(){try{var m=/(?:^|[#&])mine=([^&]+)/.exec(location.hash||'');if(m){localStorage.setItem('aid_founder_key',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}return localStorage.getItem('aid_founder_key')||''}catch(e){return ''}})();
@@ -219,7 +225,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
  if(FKEY)body.founder_key=FKEY;
  if(ATT.length){body.attachments=ATT.map(function(a){return {name:a.name,type:a.type,data:a.data}});body.correction=false;add('<p class="you"><small>'+esc(ATT.map(function(a){return a.name}).join(', '))+'</small></p>');ATT=[];chips()}
  if(COMMUNION_KEY)body.communion_key=COMMUNION_KEY;
- if(FKEY)body.founder_key=FKEY;else if(OKEY)body.open_key=OKEY;
+ if(FKEY)body.founder_key=FKEY;else if(OKEY)body.open_key=OKEY;if(RELATE)body.relate=true;
  if(!fresh&&request_id)body.request_id=request_id;
  if(fresh)body.fresh=true;
  if(extra)for(var k in extra)if(k!=='resume'&&k!=='fresh'&&k!=='request_id'&&k!=='quiet'&&k!=='retried')body[k]=extra[k];
@@ -293,6 +299,7 @@ function hear(j,btn){if(JV&&JV._b===btn){JV.pause();JV=null;btn.classList.remove
 $('prompt').onsubmit=function(e){e.preventDefault();var q=$('q').value.trim();if(!q&&ATT.length)q='Read what I attached.';$('q').value='';ask(q)};
 $('att').onclick=function(){if(matchMedia('(pointer:coarse)').matches){$('files').click();return}var m=$('attmenu');m.style.display=m.style.display==='flex'?'none':'flex'};
 $('att-files').onclick=function(){$('attmenu').style.display='none';$('files').click()};$('att-folder').onclick=function(){$('attmenu').style.display='none';$('folder').click()};
+$('relate').onclick=function(){$('attmenu').style.display='none';relateToggle()};relateShow();
 $('files').onchange=function(){addFiles(this.files);this.value=''};$('folder').onchange=function(){addFiles(this.files);this.value=''};
 
 /* speaking: recorded on the phone, turned into words on the founder's laptop; the recording is not kept */
