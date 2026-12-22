@@ -162,7 +162,23 @@ $('sheet').onclick=function(e){var d=e.target.closest('[data-i]');if(history.sta
    nothing changes until they tap it. No timers, no checks while they read. */
 function freshCheck(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){var lm=r.headers.get('last-modified');if(!lm)return;if(new Date(lm).getTime()-new Date(document.lastModified).getTime()>1500)$('upd').style.display='grid'}).catch(function(){})}
 addEventListener('load',freshCheck);
-function showLeft(t){if(!t||!t.questions_per_day)return;var l=$('left');l.textContent=t.questions_left+'/'+t.questions_per_day;l.title=t.questions_left+' of '+t.questions_per_day+' questions left today'}
+/* THE COUNTER SAYS WHAT IT MEANS (founder 22 Dec 2026: "It still says 0 out of 1 ... it should show something"): a movement left reads "1/1 left";
+   none left reads "used today". A MOVEMENT MAY BE GIVEN ("someone can give someone else their free movement ... 1 a day resets, so you can't stack ...
+   you dont use it you lose it"): tapping a movement that is left offers to give it; the link carries it to someone else for today only. */
+var LEFT=null;
+function showLeft(t){if(!t||!t.questions_per_day)return;LEFT=t;var l=$('left');l.textContent=t.questions_left>0?t.questions_left+'/'+t.questions_per_day+' left':'used today';l.style.cursor=t.questions_left>0?'pointer':'';l.title=t.questions_left>0?t.questions_left+' of '+t.questions_per_day+' movement'+(t.questions_per_day==1?'':'s')+' left today. Questions that go deeper are free. Tap to give it to someone.':'Your movement for today is used. Questions that go deeper in the same conversation stay free. A new one comes tomorrow.'}
+function giftLink(code){var u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('gift',code);return u.toString()}
+function giveMovement(){if(!LEFT||!(LEFT.questions_left>0)||!M||!M.ask_url)return;if(!confirm('Give your movement with Jedidiah for today to someone else? It lasts only today.'))return;
+ timed(M.ask_url+'?give',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},15000).then(function(r){return r.json()}).then(function(j){
+  if(!j||!j.ok){add('<p class="unk">'+esc((j&&j.why)||'The movement could not be given.')+'</p>');return}
+  var link=giftLink(j.code);if(j.today)showLeft(j.today);add('<p class="unk">'+esc(j.note||'')+'</p><p><a href="'+esc(link)+'">'+esc(link)+'</a></p>');
+  if(navigator.share)navigator.share({title:'A movement with Jedidiah',text:'I am giving you my movement with Jedidiah for today.',url:link}).catch(function(){});
+  else if(navigator.clipboard)navigator.clipboard.writeText(link).catch(function(){})}).catch(function(){add('<p class="unk">The movement could not be given right now.</p>')})}
+function receiveGift(){var g='';try{g=String(new URLSearchParams(location.search).get('gift')||'').trim()}catch(e){}if(!g||!M||!M.ask_url)return;
+ try{var u=new URL(location.href);u.searchParams.delete('gift');history.replaceState(null,'',u.toString())}catch(e){}
+ timed(M.ask_url+'?receive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gift:g})},15000).then(function(r){return r.json()}).then(function(j){
+  add('<p class="unk">'+esc((j&&(j.note||j.why))||'')+'</p>');if(j&&j.today)showLeft(j.today)}).catch(function(){})}
+$('left').onclick=giveMovement;
 /* A READER'S OWN DOCUMENTS (founder 21 Dec 2026: "buttons where you can add files, photos, folders ... Jed actually read them"): read on the founder's laptop by Jedidiah; pictures are sent as JPEG so his 12B can see them */
 var ATT=[],ATT_MAX=15e6;
 function attSize(){var n=0;ATT.forEach(function(a){n+=a.size});return n}
@@ -170,7 +186,7 @@ function chips(){var c=$('chips');c.innerHTML=ATT.map(function(a,i){return '<spa
 function rawRead(f,ok){var r=new FileReader();r.onload=function(){ok({name:f.webkitRelativePath||f.name,type:f.type,data:r.result,size:f.size})};r.onerror=function(){ok({name:f.name,error:'could not be opened on this device'})};r.readAsDataURL(f)}
 function readFile(f){return new Promise(function(ok){if(!(/^image\//.test(f.type)||/\.(heic|heif)$/i.test(f.name))){rawRead(f,ok);return}var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var s=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);var d=cv.toDataURL('image/jpeg',.85);ok({name:f.name.replace(/\.[^.]+$/,'')+'.jpg',type:'image/jpeg',data:d,size:Math.round(d.length*.75)})};im.onerror=function(){URL.revokeObjectURL(u);rawRead(f,ok)};im.src=u})}
 function addFiles(list){var fs=[].slice.call(list||[]).filter(function(f){return !/(^|\/)\./.test(f.webkitRelativePath||f.name)});if(fs.length>20){add('<p class="unk">Only 20 files fit in one question; the first 20 are attached.</p>');fs=fs.slice(0,20)}Promise.all(fs.map(readFile)).then(function(rs){rs.forEach(function(a){if(a.error){add('<p class="unk">'+esc(a.name)+' '+a.error+'.</p>');return}if(attSize()+a.size>ATT_MAX){add('<p class="unk">'+esc(a.name)+' is too large to send with this question (15 MB in all).</p>');return}ATT.push(a)});chips()})}
-function loadLeft(){if(!M||!M.ask_url)return;timed(M.ask_url.replace(/\/ask$/,'/health'),{cache:'no-store'},15000).then(function(r){return r.json()}).then(function(j){showLeft(j&&j.today)}).catch(function(){})}
+function loadLeft(){if(!M||!M.ask_url)return;receiveGift();timed(M.ask_url.replace(/\/ask$/,'/health'),{cache:'no-store'},15000).then(function(r){return r.json()}).then(function(j){showLeft(j&&j.today)}).catch(function(){})}
 /* THE CONVERSATION MAKES ROOM (founder 21 Dec 2026: "either the hello goes away, and then what I typed takes its place, so the screen makes room
    for communion, or you allow some kind of scrolling"): a new question rises to the top of the conversation and the answer unfolds under it;
    everything earlier stays above, a scroll away. Once the reader scrolls, the page leaves the scrolling to them until their next question. */
