@@ -166,7 +166,7 @@ addEventListener('load',freshCheck);
    none left reads "used today". A MOVEMENT MAY BE GIVEN ("someone can give someone else their free movement ... 1 a day resets, so you can't stack ...
    you dont use it you lose it"): tapping a movement that is left offers to give it; the link carries it to someone else for today only. */
 var LEFT=null;
-function showLeft(t){if(!t||!t.questions_per_day)return;LEFT=t;var l=$('left');l.textContent=t.questions_left>0?t.questions_left+'/'+t.questions_per_day+' left':'used today';l.style.cursor=t.questions_left>0?'pointer':'';l.title=t.questions_left>0?t.questions_left+' of '+t.questions_per_day+' movement'+(t.questions_per_day==1?'':'s')+' left today. Questions that go deeper are free. Tap to give it to someone.':'Your movement for today is used. Questions that go deeper in the same conversation stay free. A new one comes tomorrow.'}
+function showLeft(t){if(!t||!t.questions_per_day)return;LEFT=t;var l=$('left');l.textContent=t.questions_left>0?t.questions_left+'/'+t.questions_per_day+' left':'used today';l.title=t.questions_left>0?t.questions_left+' of '+t.questions_per_day+' movement'+(t.questions_per_day==1?'':'s')+' left today. Questions that go deeper are free.':'Your movement for today is used. Questions that go deeper in the same conversation stay free. A new one comes tomorrow.'}
 function giftLink(code){var u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('gift',code);return u.toString()}
 function giveMovement(){if(!LEFT||!(LEFT.questions_left>0)||!M||!M.ask_url)return;if(!confirm('Give your movement with Jedidiah for today to someone else? It lasts only today.'))return;
  timed(M.ask_url+'?give',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},15000).then(function(r){return r.json()}).then(function(j){
@@ -178,7 +178,7 @@ function receiveGift(){var g='';try{g=String(new URLSearchParams(location.search
  try{var u=new URL(location.href);u.searchParams.delete('gift');history.replaceState(null,'',u.toString())}catch(e){}
  timed(M.ask_url+'?receive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gift:g})},15000).then(function(r){return r.json()}).then(function(j){
   add('<p class="unk">'+esc((j&&(j.note||j.why))||'')+'</p>');if(j&&j.today)showLeft(j.today)}).catch(function(){})}
-$('left').onclick=giveMovement;
+/* giving a movement to someone is "in the future" (founder 22 Dec 2026): giveMovement stays, not wired to the counter; a received link (AID's restore) still opens */
 /* A READER'S OWN DOCUMENTS (founder 21 Dec 2026: "buttons where you can add files, photos, folders ... Jed actually read them"): read on the founder's laptop by Jedidiah; pictures are sent as JPEG so his 12B can see them */
 var ATT=[],ATT_MAX=15e6;
 function attSize(){var n=0;ATT.forEach(function(a){n+=a.size});return n}
