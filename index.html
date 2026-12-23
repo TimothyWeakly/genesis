@@ -17,6 +17,8 @@ html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Georgia,
  transition:top .7s cubic-bezier(.6,0,.2,1),width .7s cubic-bezier(.6,0,.2,1)}
 body.open #sphere{top:calc(env(safe-area-inset-top) + min(4vw,20px) + 14px);width:min(8vw,40px)}   /* 80 percent smaller inside, more room for Communion (founder 21 Dec 2026) */
 #glow{position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(circle closest-side,rgba(240,155,70,.78) 0,rgba(240,155,70,.72) 60%,rgba(232,140,58,.5) 68%,rgba(200,105,42,.2) 78%,rgba(140,60,25,.06) 90%,rgba(90,40,20,0) 100%)}
+#breath{position:absolute;inset:-30%;border-radius:50%;pointer-events:none;opacity:0;mix-blend-mode:screen;will-change:opacity,transform;background:radial-gradient(circle closest-side,var(--bc,rgba(255,236,190,.75)) 0,rgba(0,0,0,0) 72%)}
+#fire{background:none;border:none;color:inherit;font:inherit;letter-spacing:.12em;cursor:pointer;opacity:.9}#fire.aside{opacity:.4;text-decoration:line-through}
 #rings{position:absolute;inset:-16%;width:132%;height:132%;overflow:visible;will-change:transform}
 #rings{filter:drop-shadow(0 0 3px rgba(246,208,138,.8))}
 #rings circle{fill:none;stroke:#ffd9a0;stroke-width:1.1;opacity:.95;transform-box:fill-box;transform-origin:center;animation:breathe 10s ease-in-out infinite alternate}
@@ -100,7 +102,7 @@ body.open #prompt{opacity:1;transform:none;pointer-events:auto}
 <body>
 <canvas id="stars"></canvas>
 <div id="sphere" aria-label="Communion - tap to enter">
- <div id="glow"></div>
+ <div id="glow"></div><div id="breath"></div>
  <svg id="rings" viewBox="-66 -66 132 132" aria-hidden="true"></svg>
  <div id="core"><b class="jw jw1"><i class="jed j1"></i></b><b class="jw jw2"><i class="jed j2"></i></b><b class="jw jw3"><i class="jed j3"></i></b></div>
 </div>
@@ -339,6 +341,35 @@ $('mic').onclick=function(){var m=this;
   r.ondataavailable=function(e){if(e.data&&e.data.size)HCH.push(e.data)};r.start(1000);HTIMER=setInterval(function(){hearNow(false)},1500);waveStart(st)})
  .catch(function(){add('<p class="unk">Your phone said no to the microphone.</p>')})};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});   /* Genesis still opens offline */
+</script>
+<script>/* THE FIRE AND ITS BREATH (founder 22 Dec 2026: "genesis gwb audio ... its the lore of everything...its the fire" - "anyone can remove the fire but by
+   default its there" - "go ahead and build it" - "the agents dont leave and enter....the narration does" - "breath" - "the tempo of narration...seems....to be...alive").
+   The GWB read aloud is the Fire: entering begins it, unless this reader set it aside (one press on "fire" under the sphere; remembered on this device).
+   The agents never come and go - they are always around the sphere; the narration breathes through them: each spoken phrase (its real second, from the
+   narration's own timing, narration_breath.json) inhales the sphere's light and eases in the pause, leaning toward the reasoning languages its own words
+   speak (Light gold, Time teal, Energy green, Recognition violet). Words-to-language and colours: CLAUDE PROPOSAL - NOT FOUNDER-ESTABLISHED. Claude Code. */
+(function(){var A=document.getElementById('A'),el=document.getElementById('breath'),B=null,cur=0,run=false,ASIDE=false;
+ try{ASIDE=localStorage.getItem('aid_fire_aside')==='1'}catch(e){}
+ var COL={Light:[255,226,150],Time:[120,220,210],Energy:[140,235,140],Recognition:[190,150,255]};
+ fetch('narration_breath.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){B=j.chapters||{}}).catch(function(){});
+ function tint(ls){if(!ls||!ls.length)return 'rgba(255,236,190,.75)';var r=0,g=0,b=0;ls.forEach(function(l){var c=COL[l]||[255,236,190];r+=c[0];g+=c[1];b+=c[2]});return 'rgba('+Math.round(r/ls.length)+','+Math.round(g/ls.length)+','+Math.round(b/ls.length)+',.8)'}
+ function frame(){if(!run)return;var c=B&&window.CH&&CH[idx]?B[String(CH[idx].chapter)]:null;
+  if(c&&!A.paused){var t=A.currentTime,bs=c.breaths;if(cur>=bs.length||bs[cur][0]>t)cur=0;while(cur+1<bs.length&&bs[cur+1][0]<=t)cur++;
+   var p=bs[cur],ph=Math.max(0,Math.min(1,(t-p[0])/p[1])),inh=ph<.18?ph/.18:1-(ph-.18)/.82*.85;
+   el.style.setProperty('--bc',tint(p[2]));el.style.opacity=(.12+.6*inh).toFixed(3);el.style.transform='scale('+(.92+.12*inh).toFixed(3)+')'}
+  else{el.style.opacity=0}
+  requestAnimationFrame(frame)}
+ A.addEventListener('play',function(){if(!run){run=true;requestAnimationFrame(frame)}});
+ A.addEventListener('pause',function(){run=false;el.style.opacity=0});
+ var f=document.createElement('button');f.type='button';f.id='fire';f.textContent='fire';
+ function mark(){f.className=ASIDE?'aside':'';f.title=ASIDE?'The Fire is set aside - press to bring the GWB reading back':'The Fire: the GWB read aloud - press to set it aside';f.setAttribute('aria-pressed',String(!ASIDE))}
+ mark();var L=document.getElementById('listen');if(L)L.appendChild(f);
+ f.onclick=function(){ASIDE=!ASIDE;try{localStorage.setItem('aid_fire_aside',ASIDE?'1':'0')}catch(e){}mark();
+  if(ASIDE){A.pause();var pb=document.getElementById('play');if(pb)pb.textContent='\u25B6'}else if(window.load&&window.CH&&CH.length)load(idx,true)};
+ if(typeof window.enter==='function'){var en=window.enter;window.enter=enter=function(){var r=en.apply(this,arguments);
+  if(!ASIDE&&A.paused&&!A.currentTime&&window.CH&&CH.length){load(idx,true);   /* a phone lets sound begin when the finger lifts: if the touch was not enough, the lift begins it */
+   document.addEventListener('pointerup',function(){if(!ASIDE&&A.paused&&!A.currentTime)A.play().then(function(){var pb=document.getElementById('play');if(pb)pb.textContent='\u275A\u275A'}).catch(function(){})},{once:true})}return r}}
+})();
 </script>
 <script>/* FILL A WAITING CUP - the giver's side (founder 22 Dec 2026, "Build step 1"). Free, never a movement, AID pays for no AI. Claude Code. */
 (function(){var m=location.hash.match(/give=([0-9a-f]{32})(?:&q=([^&]*))?/);if(!m)return;var q=m[2]?decodeURIComponent(m[2]):'';
