@@ -148,7 +148,24 @@ $('sphere').onclick=function(){if(document.body.classList.contains('open')&&Date
 /* BACK STAYS IN THE APP (founder 11 Dec 2026: back took him out of the app to the camera): back closes the chapter list, then returns to the Communion sphere */
 addEventListener('popstate',function(){if($('sheet').classList.contains('open')){$('sheet').classList.remove('open');return}if(document.body.classList.contains('open')){document.body.classList.remove('open');$('q').blur()}});
 
-fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){M=j;CH=j.chapters||[];show(0);resumeTalk();loadLeft()}).catch(function(){});
+/* Genesis Audio purchase entry (Cursor, 15 Dec 2026): session Communion key only. Never logged. Absent entry → ordinary free reader path. */
+var COMMUNION_KEY=(function(){try{return sessionStorage.getItem('aid_communion_key')||''}catch(e){return ''}})();
+function setCommunionKey(k){COMMUNION_KEY=k||'';try{if(k)sessionStorage.setItem('aid_communion_key',k);else sessionStorage.removeItem('aid_communion_key')}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function timed(url,opt,ms){var c=new AbortController(),k=setTimeout(function(){c.abort()},ms);opt.signal=c.signal;return fetch(url,opt).finally(function(){clearTimeout(k)})}
+function clearEntryParams(){try{if(!location.search)return;var u=new URL(location.href);if(!u.searchParams.has('e')&&!u.searchParams.has('t'))return;u.searchParams.delete('e');u.searchParams.delete('t');history.replaceState(history.state||{},'',u.pathname+u.search+u.hash)}catch(e){}}
+function redeemPurchaseEntry(){if(!M||!M.ask_url)return;var e='',t='';try{var sp=new URLSearchParams(location.search);e=String(sp.get('e')||'').trim();t=String(sp.get('t')||'').trim()}catch(err){return}
+ if(!e||!t)return;
+ timed(M.ask_url+'?enter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entry:e,token:t,communion_key:COMMUNION_KEY||undefined})},30000)
+ .then(function(r){return r.json()}).then(function(j){clearEntryParams();
+  if(j&&j.ok&&j.key&&j.grants_access){setCommunionKey(j.key);add('<p class="unk">Your Genesis Audio entry was recognized. Purchased Genesis movements are ready after today\'s free questions are used. Reading and listening stay open.</p>');return}
+  var why=(j&&j.why)||'This purchase entry could not be opened.';
+  if(/rehearsal|not open at this door/i.test(why))why='Purchased Genesis movements are not open on this door yet. Listening and free questions continue unchanged.';
+  else if(/already been credited|duplicate/i.test(why))why='This purchase was already recorded. If you still have your Communion key from that visit, questions can use it; otherwise recover from your receipt.';
+  else if(/no matching|not recognized|invalid entry|unknown entry/i.test(why))why='This purchase entry was not recognized. Listening and free questions continue unchanged.';
+  add('<p class="unk">'+esc(why)+'</p>')})
+ .catch(function(){clearEntryParams();add('<p class="unk">The purchase entry could not be checked right now. Listening and free questions continue unchanged.</p>')})}
+fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){M=j;CH=j.chapters||[];show(0);resumeTalk();loadLeft();redeemPurchaseEntry()}).catch(function(){});
 function show(i){idx=Math.max(0,Math.min(CH.length-1,i));var c=CH[idx];if(c)$('chname').textContent='Genesis '+c.chapter+' · '+c.title}
 function load(i,play){show(i);A.src=CH[idx].file;if(play)A.play().catch(function(){});$('play').textContent=play?'❚❚':'▶'}
 $('prev').onclick=function(){load(idx-1,!A.paused)};$('next').onclick=function(){load(idx+1,!A.paused)};
@@ -243,6 +260,7 @@ function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">
  var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6).map(function(h){return {q:h&&h.q}}),correction:CORR.test(q),voice:false,reader:READER};
  body.fill_token=FT;
  if(FKEY)body.founder_key=FKEY;
+ if(COMMUNION_KEY)body.communion_key=COMMUNION_KEY;   /* the buyer's key AND the founder's key, both kept (Claude Code, 22 Dec 2026) */
  if(ATT.length){body.attachments=ATT.map(function(a){return {name:a.name,type:a.type,data:a.data}});body.correction=false;add('<p class="you"><small>'+esc(ATT.map(function(a){return a.name}).join(', '))+'</small></p>');ATT=[];chips()}
  if(FKEY)body.founder_key=FKEY;else if(OKEY)body.open_key=OKEY;if(RELATE)body.relate=true;
  if(!fresh&&request_id)body.request_id=request_id;

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Genesis Audio · Thank you</title>
+<meta name="theme-color" content="#030305">
+<meta name="robots" content="noindex">
+<style>
+html,body{margin:0;background:#030305;color:#efe6d2;font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 28px) 22px 60px;text-align:center}
+h1{font-weight:400;letter-spacing:.14em;color:#e8c06a;font-size:22px}
+h2{font-weight:400;letter-spacing:.1em;color:#e8c06a;font-size:15px;margin-top:34px;text-transform:uppercase}
+.dim{color:#9a8f78;font-size:14px}a{color:#4fd1c5}
+#qr img{width:220px;height:220px;background:#fff;padding:10px;border-radius:10px}
+.btn{display:inline-block;margin:12px 0;padding:12px 22px;border:1px solid #e8c06a;border-radius:24px;color:#e8c06a;text-decoration:none;letter-spacing:.08em}
+ol{text-align:left;columns:2;column-gap:24px;font-size:15px}
+</style>
+</head>
+<body><main>
+<h1>Thank you</h1>
+<p id="msg">Checking your purchase with Stripe…</p>
+<div id="got" hidden>
+ <h2>Genesis with Jedidiah</h2>
+ <div id="qr"></div>
+ <p><a class="btn" id="enter" href="#">Enter Genesis with Jedidiah</a></p>
+ <p class="dim">Scan this with your phone, or tap the button on this phone. Keep this page: the link is yours. It opens Genesis-only questions with Jedidiah, after each day's free questions.</p>
+ <h2>Your 50 chapters</h2>
+ <p class="dim">Tap a chapter to save it to your phone (on iPhone: hold, then “Download Linked File”).</p>
+ <ol id="list"></ol>
+</div>
+<p class="dim" style="margin-top:40px"><a href="credits.html">Credits</a> · <a href="./">Back to Genesis</a></p>
+</main>
+<script>
+/* GENESIS AUDIO DELIVERY (founder 22 Dec 2026: "yes they get to download and get qr"): Stripe sends the buyer here with its checkout session;
+   the door asks Stripe itself whether it was paid, then gives this buyer their own entry link and QR. The link is kept on this device so the
+   page still works when revisited. The 50 chapters are the narrated files of this site. Claude Code. */
+(function(){
+ var msg=document.getElementById('msg');
+ function show(link,qr){msg.textContent='Your purchase is confirmed.';document.getElementById('got').hidden=false;
+  document.getElementById('enter').href=link;
+  if(qr){var im=new Image();im.alt='Your Genesis entry QR code';im.src=qr;document.getElementById('qr').appendChild(im)}
+  var ol=document.getElementById('list');for(var n=1;n<=50;n++){var nn=(n<10?'0':'')+n,li=document.createElement('li'),a=document.createElement('a');
+   a.href='audio/genesis_'+nn+'.mp3';a.download='Genesis '+nn+' - GWB.mp3';a.textContent='Genesis '+n;li.appendChild(a);ol.appendChild(li)}}
+ var sid='';try{sid=new URLSearchParams(location.search).get('session_id')||''}catch(e){}
+ var kept=null;try{kept=JSON.parse(localStorage.getItem('aid_genesis_purchase_'+sid)||'null')}catch(e){}
+ if(kept&&kept.link){show(kept.link,kept.qr);return}
+ if(!sid){msg.textContent='This page opens after a Genesis Audio purchase.';return}
+ fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(m){
+  return fetch(m.ask_url+'?delivered',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sid})})})
+ .then(function(r){return r.json()}).then(function(j){
+  if(j&&j.ok&&j.deep_link){try{localStorage.setItem('aid_genesis_purchase_'+sid,JSON.stringify({link:j.deep_link,qr:j.qr_png}))}catch(e){}show(j.deep_link,j.qr_png)}
+  else msg.textContent=(j&&j.why?j.why+'. ':'')+'If you paid, keep this page open and try again in a moment - your purchase is safe with Stripe.'})
+ .catch(function(){msg.textContent='The confirmation could not be reached right now. Your purchase is safe with Stripe; reload this page in a moment.'});
+})();
+</script>
+</body></html>
