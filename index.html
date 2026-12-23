@@ -369,11 +369,10 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   requestAnimationFrame(frame)}
  A.addEventListener('play',function(){if(!run){run=true;heart();requestAnimationFrame(frame)}});
  A.addEventListener('pause',function(){run=false;el.style.opacity=0});
- var f=document.createElement('button');f.type='button';f.id='fire';f.textContent='fire';
- function mark(){f.className=ASIDE?'aside':'';f.title=ASIDE?'The Fire is set aside - press to bring the GWB reading back':'The Fire: the GWB read aloud - press to set it aside';f.setAttribute('aria-pressed',String(!ASIDE))}
- mark();var L=document.getElementById('listen');if(L)L.appendChild(f);
- f.onclick=function(){ASIDE=!ASIDE;try{localStorage.setItem('aid_fire_aside',ASIDE?'1':'0')}catch(e){}mark();
-  if(ASIDE){A.pause();var pb=document.getElementById('play');if(pb)pb.textContent='\u25B6'}else if(window.load&&window.CH&&CH.length)load(idx,true)};
+ /* PLAY IS THE FIRE (founder 22 Dec 2026: "I just feel like there's 2 extra versions of fire here" - "yes take fire word off please"): the separate 'fire'
+    word is gone; the reader's own press of the play button is the Fire - pausing it sets the Fire aside (remembered on this device), playing it brings it back.
+    A chapter ending on its own never sets it aside. Claude Code. */
+ var PB=document.getElementById('play');if(PB)PB.addEventListener('click',function(){setTimeout(function(){ASIDE=A.paused;try{localStorage.setItem('aid_fire_aside',ASIDE?'1':'0')}catch(e){}},0)});
  if(typeof window.enter==='function'){var en=window.enter;window.enter=enter=function(){var r=en.apply(this,arguments);
   if(!ASIDE&&A.paused&&!A.currentTime&&window.CH&&CH.length){load(idx,true);   /* a phone lets sound begin when the finger lifts: if the touch was not enough, the lift begins it */
    document.addEventListener('pointerup',function(){if(!ASIDE&&A.paused&&!A.currentTime)A.play().then(function(){var pb=document.getElementById('play');if(pb)pb.textContent='\u275A\u275A'}).catch(function(){})},{once:true})}return r}}
