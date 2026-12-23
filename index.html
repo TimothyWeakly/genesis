@@ -209,20 +209,36 @@ function relateToggle(){RELATE=!RELATE;try{localStorage.setItem('aid_relate',REL
 var OKEY=(function(){try{var m=/(?:^|[#&])open=([^&]+)/.exec(location.hash||'');if(m){localStorage.setItem('aid_open_key',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}return localStorage.getItem('aid_open_key')||''}catch(e){return ''}})();
 var FKEY=(function(){try{var m=/(?:^|[#&])mine=([^&]+)/.exec(location.hash||'');if(m){localStorage.setItem('aid_founder_key',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}return localStorage.getItem('aid_founder_key')||''}catch(e){return ''}})();
 function add(h){var d=document.createElement('div');d.innerHTML=h;$('talk').appendChild(d);toBottom();return d}
+function fillOffer(w,q,ft){var d=document.createElement('p');d.className='how';d.innerHTML='While you wait: <button type="button" data-s>Let someone fill your cup</button> <button type="button" data-o>Bring your own AI\u2019s answer</button>';w.appendChild(d);
+ d.querySelector('[data-s]').onclick=function(){var u=location.origin+location.pathname+'#give='+ft+'&q='+encodeURIComponent(q);
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){d.firstChild.textContent='Link copied \u2014 whoever you send it to can give an answer of their own. You decide whether to receive it. '}).catch(function(){prompt('Send this link to someone:',u)})};
+ d.querySelector('[data-o]').onclick=function(){var n=prompt('Which AI is it? (as you know it)');if(!n)return;var a=prompt('Paste its answer:');if(!a)return;
+  add('<div class="gift"><p class="how">'+esc(n)+' \u2014 your own AI, as you named it \u00b7 not Jedidiah</p><p>'+esc(a)+'</p></div>')}}
+function fillGift(ft,id){var el=add('<p class="how">Someone filled your cup while you wait. <button type="button" data-y>Receive it</button> <button type="button" data-n>No, thank you</button></p>');
+ function go(yes){fetch(M.ask_url+'?fill_open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cup:ft,id:id,yes:yes})}).then(function(r){return r.json()}).then(function(g){
+  if(yes&&g.words)el.innerHTML='<div class="gift"><p class="how">'+esc(g.giver)+' \u2014 as they named it \u00b7 given while you waited \u00b7 not Jedidiah</p><p>'+esc(g.words)+'</p></div>';else el.innerHTML='<p class="how">Declined. It was not kept.</p>'}).catch(function(){})}
+ el.querySelector('[data-y]').onclick=function(){go(true)};el.querySelector('[data-n]').onclick=function(){go(false)}}
 var READER=(function(){try{var r=localStorage.getItem('aid_reader');if(!r){r=(window.crypto&&crypto.randomUUID?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)));localStorage.setItem('aid_reader',r)}return r}catch(e){return ''}})();
 function movementLoad(){try{var m=JSON.parse(localStorage.getItem('aid_movement')||'null');if(m&&m.expires_at&&m.expires_at*1000<Date.now()){localStorage.removeItem('aid_movement');return null}return m}catch(e){return null}}
 function movementSave(row){try{if(row&&row.payload){var p={};for(var k in row.payload)if(k!=='voice')p[k]=row.payload[k];row.payload=p}if(row&&!row.expires_at)row.expires_at=Math.floor(Date.now()/1000)+36*3600;localStorage.setItem('aid_movement',JSON.stringify(row))}catch(e){}}
 function ask(q,extra){if(busy||!q)return;if(!M||!M.ask_url){add('<p class="unk">Jedidiah cannot be reached from this page. Listening works without him.</p>');return}
  busy=true;var was=false;
+ /* FILLING A WAITING CUP (founder 22 Dec 2026: "can others answer the waiting question with an answer of their own to satisfy the wait" - "aid doesnt fund that" -
+    "it wont count that as a movement" - "giving must be consent for the one who the one sent too" - "Build step 1"): this question's cup has a random token; while it
+    waits, the reader may share a link so someone fills it, or bring their own AI's answer. A gift is shown only after their yes. Claude Code. */
+ var FT=(function(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(b){return ('0'+b.toString(16)).slice(-2)}).join('')})(),FSEEN={};
  var you=(extra&&(extra.audio||extra.quiet))?null:add('<p class="you">'+esc(q)+'</p>'),w=add('<p class="wait">Your question has reached Jedidiah.</p>'),t0=Date.now(),lastNote='Your question has reached Jedidiah.',
   say={'received':'Your question has reached Jedidiah.','reading':'Jedidiah is gathering his witness.','choosing':'Jedidiah is choosing where to read.','loading':'The reading model is loading.','with_jedidiah':'Jedidiah is writing.','ahead':'Another reading is ahead of this one.','learning':'Jedidiah is learning. Your question is kept, and the connection did not fail.'},
   tick=setInterval(function(){var s=Math.round((Date.now()-t0)/1000);w.firstChild.textContent=lastNote+' '+s+' s';
-   fetch(M.ask_url+'?beat',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json()}).then(function(b){if(b.note)lastNote=b.note;else if(say[b.phase])lastNote=say[b.phase];w.firstChild.textContent=lastNote+' '+s+' s'}).catch(function(){})},2000);
+   if(s>=6&&!w._fill){w._fill=1;fillOffer(w,q,FT)}
+   fetch(M.ask_url+'?beat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cup:FT})}).then(function(r){return r.json()}).then(function(b){if(b.note)lastNote=b.note;else if(say[b.phase])lastNote=say[b.phase];w.firstChild.textContent=lastNote+' '+s+' s';
+    (b.gifts||[]).forEach(function(id){if(!FSEEN[id]){FSEEN[id]=1;fillGift(FT,id)}})}).catch(function(){})},2000);
  anchorAt(you||w);
  var keptMove=movementLoad(),resume=!!(extra&&extra.resume),fresh=!!(extra&&extra.fresh)||!resume;
  var request_id=(extra&&extra.request_id)||(!fresh&&keptMove&&keptMove.kept&&keptMove.question===q&&keptMove.request_id)||'';
  /* only the questions travel back to the door, never earlier answers (founder 22 Dec 2026, Cursor's examination - "number 2 sure") */
  var body={book:'Genesis',chapter:CH[idx]?CH[idx].chapter:null,question:q,history:HIST.slice(-6).map(function(h){return {q:h&&h.q}}),correction:CORR.test(q),voice:false,reader:READER};
+ body.fill_token=FT;
  if(FKEY)body.founder_key=FKEY;
  if(ATT.length){body.attachments=ATT.map(function(a){return {name:a.name,type:a.type,data:a.data}});body.correction=false;add('<p class="you"><small>'+esc(ATT.map(function(a){return a.name}).join(', '))+'</small></p>');ATT=[];chips()}
  if(FKEY)body.founder_key=FKEY;else if(OKEY)body.open_key=OKEY;if(RELATE)body.relate=true;
@@ -323,5 +339,19 @@ $('mic').onclick=function(){var m=this;
   r.ondataavailable=function(e){if(e.data&&e.data.size)HCH.push(e.data)};r.start(1000);HTIMER=setInterval(function(){hearNow(false)},1500);waveStart(st)})
  .catch(function(){add('<p class="unk">Your phone said no to the microphone.</p>')})};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});   /* Genesis still opens offline */
+</script>
+<script>/* FILL A WAITING CUP - the giver's side (founder 22 Dec 2026, "Build step 1"). Free, never a movement, AID pays for no AI. Claude Code. */
+(function(){var m=location.hash.match(/give=([0-9a-f]{32})(?:&q=([^&]*))?/);if(!m)return;var q=m[2]?decodeURIComponent(m[2]):'';
+ function e(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(5,4,10,.92);display:flex;align-items:center;justify-content:center;padding:18px';
+ o.innerHTML='<div style="max-width:520px;width:100%;color:#efe6d4;font:15px/1.5 Georgia,serif"><p style="color:#ffe2a0;letter-spacing:.06em;font-size:12px">FILL A WAITING CUP</p>'+(q?'<p>Someone is waiting for Jedidiah with this question:</p><p style="font-style:italic">'+e(q)+'</p>':'<p>Someone is waiting for Jedidiah.</p>')+
+  '<p style="font-size:13px;opacity:.8">Give an answer of your own while they wait - your words, or your own AI\u2019s. It is free and is not a movement. AID does not pay for any AI. They decide whether to receive it, and you will not be told which.</p>'+
+  '<input id="fg" maxlength="60" placeholder="Who answers? Your name, or your AI\u2019s name" style="width:100%;margin:6px 0;padding:8px;background:#0d0b16;color:#efe6d4;border:1px solid #554">'+
+  '<textarea id="fw" maxlength="4000" rows="7" placeholder="Your answer" style="width:100%;padding:8px;background:#0d0b16;color:#efe6d4;border:1px solid #554"></textarea>'+
+  '<p><button id="fs" type="button">Give</button> <button id="fc" type="button">Not now</button> <span id="fn" style="font-size:13px;opacity:.85"></span></p></div>';
+ document.body.appendChild(o);document.getElementById('fc').onclick=function(){o.remove();history.replaceState(null,'',location.pathname)};
+ document.getElementById('fs').onclick=function(){var b=this,u=(window.M&&M.ask_url)||null;if(!u){document.getElementById('fn').textContent='Jedidiah\u2019s door cannot be reached from here right now.';return}b.disabled=true;
+  fetch(u+'?fill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cup:m[1],giver:document.getElementById('fg').value,words:document.getElementById('fw').value})}).then(function(r){return r.json()}).then(function(g){
+   document.getElementById('fn').textContent=g.given?g.note:(g.why||'It could not be given.');if(!g.given)b.disabled=false}).catch(function(){document.getElementById('fn').textContent='It could not be given just now.';b.disabled=false})}})();
 </script>
 </body></html>
