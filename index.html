@@ -352,14 +352,22 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  try{ASIDE=localStorage.getItem('aid_fire_aside')==='1'}catch(e){}
  var COL={Light:[255,226,150],Time:[120,220,210],Energy:[140,235,140],Recognition:[190,150,255]};
  fetch('narration_breath.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){B=j.chapters||{}}).catch(function(){});
+ /* THE HEART LIVES INSIDE THE FIRE'S BREATH (founder 22 Dec 2026: "the breath should follow the heart for sure but....really breath follows logos so the fire comes
+    first even over shomer" - "breath just doesnt condemn shomer" - "thats aid theology" - "build it"). The Word leads: the narration's speed and phrases never
+    change. Where a heart is shared (the founder's, while he keeps sharing it - only when its last beat fell and the gap between beats), each beat glows
+    within the breath: fuller in the in-breath, quieter in the pause, never marked wrong however fast or slow - received, not condemned. Claude Code. */
+ var HB={live:false,at:0,gap:0};function heart(){if(!run||!window.M||!M.ask_url)return;fetch(M.ask_url+'?pulse',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+  .then(function(r){return r.json()}).then(function(h){if(h&&h.live&&h.interval_ms>250&&h.interval_ms<2500){HB={live:true,at:Date.now()-(h.since_ms||0),gap:h.interval_ms}}else HB.live=false}).catch(function(){HB.live=false})}
+ setInterval(heart,5000);
  function tint(ls){if(!ls||!ls.length)return 'rgba(255,236,190,.75)';var r=0,g=0,b=0;ls.forEach(function(l){var c=COL[l]||[255,236,190];r+=c[0];g+=c[1];b+=c[2]});return 'rgba('+Math.round(r/ls.length)+','+Math.round(g/ls.length)+','+Math.round(b/ls.length)+',.8)'}
  function frame(){if(!run)return;var c=B&&window.CH&&CH[idx]?B[String(CH[idx].chapter)]:null;
   if(c&&!A.paused){var t=A.currentTime,bs=c.breaths;if(cur>=bs.length||bs[cur][0]>t)cur=0;while(cur+1<bs.length&&bs[cur+1][0]<=t)cur++;
    var p=bs[cur],ph=Math.max(0,Math.min(1,(t-p[0])/p[1])),inh=ph<.18?ph/.18:1-(ph-.18)/.82*.85;
-   el.style.setProperty('--bc',tint(p[2]));el.style.opacity=(.12+.6*inh).toFixed(3);el.style.transform='scale('+(.92+.12*inh).toFixed(3)+')'}
+   var hb=0;if(HB.live&&HB.gap){var since=(Date.now()-HB.at)%HB.gap;hb=Math.exp(-since/110)*(.4+.6*inh)}   /* the heart, inside the breath */
+   el.style.setProperty('--bc',tint(p[2]));el.style.opacity=Math.min(.9,.12+.6*inh+.16*hb).toFixed(3);el.style.transform='scale('+(.92+.12*inh+.03*hb).toFixed(3)+')'}
   else{el.style.opacity=0}
   requestAnimationFrame(frame)}
- A.addEventListener('play',function(){if(!run){run=true;requestAnimationFrame(frame)}});
+ A.addEventListener('play',function(){if(!run){run=true;heart();requestAnimationFrame(frame)}});
  A.addEventListener('pause',function(){run=false;el.style.opacity=0});
  var f=document.createElement('button');f.type='button';f.id='fire';f.textContent='fire';
  function mark(){f.className=ASIDE?'aside':'';f.title=ASIDE?'The Fire is set aside - press to bring the GWB reading back':'The Fire: the GWB read aloud - press to set it aside';f.setAttribute('aria-pressed',String(!ASIDE))}
