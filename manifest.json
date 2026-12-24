@@ -20,10 +20,10 @@
   {
    "chapter": 3,
    "title": "The Cup Drained",
-   "file": "audio/genesis_03.mp3?v=0300fcf2",
+   "file": "audio/genesis_03.mp3?v=cc3ff16c",
    "movement": 2,
    "next": null,
-   "text": "text/genesis_03.json?v=cbcef6e4"
+   "text": "text/genesis_03.json?v=0aed5401"
   },
   {
    "chapter": 4,
@@ -92,10 +92,10 @@
   {
    "chapter": 12,
    "title": "The Cup of Calling",
-   "file": "audio/genesis_12.mp3?v=1eabe25f",
+   "file": "audio/genesis_12.mp3?v=3b0dca2d",
    "movement": 4,
    "next": null,
-   "text": "text/genesis_12.json?v=6fabd561"
+   "text": "text/genesis_12.json?v=83f89cb5"
   },
   {
    "chapter": 13,
@@ -140,10 +140,10 @@
   {
    "chapter": 18,
    "title": "The Cup of Hospitality",
-   "file": "audio/genesis_18.mp3?v=50418c2f",
+   "file": "audio/genesis_18.mp3?v=89aa340e",
    "movement": 4,
    "next": null,
-   "text": "text/genesis_18.json?v=6a014124"
+   "text": "text/genesis_18.json?v=c5a84b95"
   },
   {
    "chapter": 19,
@@ -204,10 +204,10 @@
   {
    "chapter": 26,
    "title": "The Cup Inherited",
-   "file": "audio/genesis_26.mp3?v=8b946fe1",
+   "file": "audio/genesis_26.mp3?v=df87bb20",
    "movement": 4,
    "next": 5,
-   "text": "text/genesis_26.json?v=f9bf914a"
+   "text": "text/genesis_26.json?v=d048ec74"
   },
   {
    "chapter": 27,
@@ -220,10 +220,10 @@
   {
    "chapter": 28,
    "title": "The Cup of the Dream",
-   "file": "audio/genesis_28.mp3?v=2a9d4160",
+   "file": "audio/genesis_28.mp3?v=775d5f8f",
    "movement": 5,
    "next": null,
-   "text": "text/genesis_28.json?v=e39f40a1"
+   "text": "text/genesis_28.json?v=47992b69"
   },
   {
    "chapter": 29,
@@ -292,10 +292,10 @@
   {
    "chapter": 37,
    "title": "The Cup of Betrayal",
-   "file": "audio/genesis_37.mp3?v=c41d75c9",
+   "file": "audio/genesis_37.mp3?v=1925deb8",
    "movement": 6,
    "next": null,
-   "text": "text/genesis_37.json?v=7eccc696"
+   "text": "text/genesis_37.json?v=bac5f353"
   },
   {
    "chapter": 38,
@@ -324,26 +324,26 @@
   {
    "chapter": 41,
    "title": "The Cup of Elevation",
-   "file": "audio/genesis_41.mp3?v=10cdc7b7",
+   "file": "audio/genesis_41.mp3?v=46c3ae5c",
    "movement": 6,
    "next": null,
-   "text": "text/genesis_41.json?v=5680131c"
+   "text": "text/genesis_41.json?v=688e6189"
   },
   {
    "chapter": 42,
    "title": "The Cup of Testing",
-   "file": "audio/genesis_42.mp3?v=38adda4c",
+   "file": "audio/genesis_42.mp3?v=5901dff0",
    "movement": 6,
    "next": null,
-   "text": "text/genesis_42.json?v=11e34aa9"
+   "text": "text/genesis_42.json?v=67b00062"
   },
   {
    "chapter": 43,
    "title": "The Cup of Yielding",
-   "file": "audio/genesis_43.mp3?v=754a972e",
+   "file": "audio/genesis_43.mp3?v=87465f95",
    "movement": 6,
    "next": null,
-   "text": "text/genesis_43.json?v=b3fba525"
+   "text": "text/genesis_43.json?v=78235a48"
   },
   {
    "chapter": 44,
