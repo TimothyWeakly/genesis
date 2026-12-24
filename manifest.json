@@ -410,5 +410,7 @@
   "5": "Struggle \u00b7 Transformation",
   "6": "Providence \u00b7 Reconciliation \u00b7 Promise Carried Forward"
  },
- "ask_url": "https://genesis.aidgwesptspl.com/ask"
+ "ask_url": "https://genesis.aidgwesptspl.com/ask",
+ "edition_id": "AID Genesis, Layer 1 - the author's own words (23 Dec 2026)",
+ "edition_note": "Chapters 3, 12, 18, 26, 28, 37, 41, 42 and 43 were re-narrated on 23 Dec 2026 after 14 retold lines were put in the author's own words. Each recording's ?v= is its own hash; an older kept copy is never served for a newer address. The publisher's print manuscript is a separate edition and was not changed."
 }

@@ -40,8 +40,13 @@ ol{text-align:left;columns:2;column-gap:24px;font-size:15px}
  function show(link,qr){msg.textContent='Your purchase is confirmed.';document.getElementById('got').hidden=false;
   document.getElementById('enter').href=link;
   if(qr){var im=new Image();im.alt='Your Genesis entry QR code';im.src=qr;document.getElementById('qr').appendChild(im)}
-  var ol=document.getElementById('list');for(var n=1;n<=50;n++){var nn=(n<10?'0':'')+n,li=document.createElement('li'),a=document.createElement('a');
-   a.href='audio/genesis_'+nn+'.mp3';a.download='Genesis '+nn+' - GWB.mp3';a.textContent='Genesis '+n;li.appendChild(a);ol.appendChild(li)}}
+  /* EDITION CUSTODY (Codex examination, 23 Dec 2026: "Prevent an older cached recording from being silently presented as the revised
+     recording"): each download names its exact recording from the chapter list (?v=...), so a copy kept on this phone from before a
+     correction is never handed out as the current one. */
+  var ol=document.getElementById('list');fetch('manifest.json',{cache:'no-cache'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(m){
+   var byN={};((m&&m.chapters)||[]).forEach(function(c){byN[c.chapter]=c.file});
+   for(var n=1;n<=50;n++){var nn=(n<10?'0':'')+n,li=document.createElement('li'),a=document.createElement('a');
+    a.href=byN[n]||('audio/genesis_'+nn+'.mp3?v=current-'+Date.now());a.download='Genesis '+nn+' - GWB.mp3';a.textContent='Genesis '+n;li.appendChild(a);ol.appendChild(li)}})}
  var sid='';try{sid=new URLSearchParams(location.search).get('session_id')||''}catch(e){}
  var kept=null;try{kept=JSON.parse(localStorage.getItem('aid_genesis_purchase_'+sid)||'null')}catch(e){}
  if(kept&&kept.link){show(kept.link,kept.qr);return}
